@@ -460,7 +460,7 @@ function vendorNames(){
   return [...s].sort();
 }
 function fillVendors(){$("vlist").innerHTML=vendorNames().map(n=>`<option value="${esc(n)}">`).join("")}
-$("ver").textContent="App version 20 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
+$("ver").textContent="App version 21 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
 function imeiWarn(id,w){
   const b=$(id).value.split(/[\s,]+/).filter(Boolean).filter(x=>!/^\d{15,16}$/.test(x));
   $(w).textContent=b.length?"Not a valid IMEI (15–16 digits): "+b.slice(0,3).join(", ")+(b.length>3?" …":""):"";
@@ -816,14 +816,15 @@ else{let sk=null;try{sk=localStorage.getItem(PS)}catch(e){}if(!sk)showLock("new"
   const days=lb?Math.floor((Date.now()-lb)/864e5):null;
   if(items.length&&(days===null||days>=7))$("bkm").textContent=days===null?"⚠ No backup yet. Tap “Save backup to Google Drive / share”.":"⚠ Last backup was "+days+" days ago. Tap “Save backup to Google Drive / share”.";
 })();
+const errText=e=>String(e&&(e.message||e.code||e)).slice(0,140);
 function startCloud(fdb,email){
   db=fdb;sy("Cloud sync on · "+email);
   let mig=false;
   db.collection("items").onSnapshot(s=>{
     if(!s.metadata.fromCache&&s.empty&&loc.length&&!mig){mig=true;loc.forEach(i=>W("items",i));locS.forEach(x=>W("sales",x));locB.forEach(x=>W("purchases",x));return}
-    items=s.docs.map(d=>fixCat({...d.data(),id:d.id}));assignCodes();render()},()=>sy("Could not load data"));
-  db.collection("sales").where("ts",">=",Date.now()-35*864e5).orderBy("ts","desc").limit(1000).onSnapshot(s=>{win=s.docs.map(d=>({...d.data(),id:d.id}));mergeSales();render()},()=>sy("Could not load sales"));
-  db.collection("purchases").where("ts",">=",Date.now()-35*864e5).orderBy("ts","desc").limit(1000).onSnapshot(s=>{bwin=s.docs.map(d=>({...d.data(),id:d.id}));mergeBuys();render()},()=>sy("Could not load purchases"));
+    items=s.docs.map(d=>fixCat({...d.data(),id:d.id}));assignCodes();render()},e=>sy("Could not load data: "+errText(e)));
+  db.collection("sales").where("ts",">=",Date.now()-35*864e5).orderBy("ts","desc").limit(1000).onSnapshot(s=>{win=s.docs.map(d=>({...d.data(),id:d.id}));mergeSales();render()},e=>sy("Could not load sales: "+errText(e)));
+  db.collection("purchases").where("ts",">=",Date.now()-35*864e5).orderBy("ts","desc").limit(1000).onSnapshot(s=>{bwin=s.docs.map(d=>({...d.data(),id:d.id}));mergeBuys();render()},e=>sy("Could not load purchases: "+errText(e)));
 }
 function makeSupaDb(sb){
   const QK="shopq";
@@ -840,11 +841,12 @@ function makeSupaDb(sb){
     if(flushing||!queue.length)return;
     flushing=true;let changed=false;
     try{
-      while(queue.length){
-        try{await send(queue[0]);queue.shift();saveQ();changed=true}
+      for(let i=0;i<queue.length;){
+        const op=queue[i];
+        try{await send(op);const k=queue.indexOf(op);if(k>=0)queue.splice(k,1);saveQ();changed=true}
         catch(e){
           if(isNet(e)){sy("Offline – changes will be saved when the internet returns");break}
-          queue.shift();saveQ();changed=true;sy("Could not save – permission denied");
+          sy("Could not save "+op.n+": "+errText(e));i++;
         }
       }
     }finally{flushing=false}
