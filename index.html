@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shop Inventory</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0b5fd6">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#eef2f6;--card:#fff;--ink:#12202e;--mute:#5d6b7a;--line:#d8e0e8;--acc:#0b5fd6;--accink:#fff;--warn:#b45309;--warnbg:#fdf0d8;--bad:#b42318;--badbg:#fde4e1;--ok:#0f7a4d;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1620;--card:#172330;--ink:#e8eef5;--mute:#93a3b4;--line:#2a3a4a;--acc:#5aa2ff;--accink:#06101d;--warn:#f5b34a;--warnbg:#3a2a10;--bad:#ff8a7d;--badbg:#401a17;--ok:#4cd197;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e1620;--card:#172330;--ink:#e8eef5;--mute:#93a3b4;--line:#2a3a4a;--acc:#5aa2ff;--accink:#06101d;--warn:#f5b34a;--warnbg:#3a2a10;--bad:#ff8a7d;--badbg:#401a17;--ok:#4cd197;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:16px 14px 90px}
+h1{font-size:24px;font-weight:800;margin:6px 0 2px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:14px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px}
+.stat b{display:block;font-size:20px;font-weight:800;line-height:1.3}
+.stat span{font-size:12px;color:var(--mute)}
+.stat.low b{color:var(--warn)}
+.tools{display:flex;gap:8px;margin-bottom:12px}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:9px 10px;min-width:0;width:100%}
+.tools input{flex:2}.tools select{flex:1}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:inherit;cursor:pointer;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:8px 14px}
+button.p{background:var(--acc);color:var(--accink);border-color:var(--acc);font-weight:600}
+.row{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:8px;display:flex;gap:10px;align-items:center}
+.row.low{border-color:var(--warn)}.row.out{border-color:var(--bad)}
+.info{flex:1;min-width:0;cursor:pointer}
+.nm{font-weight:600;overflow-wrap:anywhere}
+.sub{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:0 7px;margin-left:6px}
+.tag.low{background:var(--warnbg);color:var(--warn)}.tag.out{background:var(--badbg);color:var(--bad)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:38px;height:38px;padding:0;font-size:20px;line-height:1}
+.qty button.sell{width:auto;padding:0 12px;font-size:15px;font-weight:600}
+.qty output{min-width:34px;text-align:center;font-weight:800;font-size:18px}
+.empty{text-align:center;color:var(--mute);padding:40px 10px}
+.fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:13px 20px;border-radius:30px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(440px,94vw);padding:16px}
+dialog::backdrop{background:rgba(0,0,0,.5)}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.acts{display:flex;gap:8px;margin-top:16px}.acts .sp{flex:1}
+.del{color:var(--bad)}
+#tabs button{flex:1;padding:8px 4px;font-size:14px;white-space:nowrap}
+#fabs{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;z-index:5}
+#fabs button{padding:13px 20px;border-radius:30px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#lk{text-align:center;max-width:340px}
+#lk::backdrop{background:#eef2f6}
+@media (prefers-color-scheme:dark){#lk::backdrop{background:#0e1620}}
+#lkp{font-size:30px;text-align:center;letter-spacing:.5em;padding:12px .5em 12px 1em;margin-top:10px}
+</style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
+<script src="supabase-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.0.1/dist/iife/ponyfill.min.js"></script>
+</head>
+<body>
+<main>
+<h1>📱 Shop Inventory</h1>
+<div class="sub" id="sync" style="margin-bottom:12px"></div>
+<div class="stats">
+<div class="stat"><b id="sQty">0</b><span>Total items</span></div>
+<div class="stat"><b id="sVal">KWD 0.000</b><span>Stock value</span></div>
+<div class="stat low"><b id="sLow">0</b><span>Low / out of stock</span></div>
+<button class="stat" id="sToday" style="text-align:left;font:inherit"><b id="sSale">KWD 0.000</b><span>Today’s sales · profit <span id="sProfit">KWD 0.000</span></span></button>
+</div>
+<div class="tools" id="tabs"><button id="tbs" class="p">All Stock</button><button id="tbv">All Sales</button><button id="tbb">Purchases</button><button id="tbf">📷 Scan</button></div>
+<div id="vs">
+<div class="tools">
+<input id="q" type="search" placeholder="Search name / brand / code" aria-label="Search">
+<select id="fc" aria-label="Category"></select>
+</div>
+<div class="sub" style="margin-bottom:8px">+ = add one to stock · tap an item to edit · use the Sell button below to record a sale</div>
+<div id="list"></div>
+</div>
+<div id="vv" hidden>
+<div class="tools"><input id="vq" type="search" placeholder="Search sales by name / code / IMEI" aria-label="Search sales"><select id="vp" aria-label="Period"><option value="today">Today</option><option value="week">Last 7 days</option><option value="month">This month</option><option value="all">All time</option></select></div>
+<div class="tools"><button id="vm1" class="p">Summary</button><button id="vm2">All sales</button></div>
+<div id="vt" class="sub" style="margin-bottom:8px"></div>
+<div id="vl"></div>
+</div>
+<div id="vb" hidden>
+<div class="tools"><input id="bq" type="search" placeholder="Search purchases by name / code / IMEI" aria-label="Search purchases"><select id="bp" aria-label="Period"><option value="today">Today</option><option value="week">Last 7 days</option><option value="month">This month</option><option value="all">All time</option></select></div>
+<div id="bt" class="sub" style="margin-bottom:8px"></div>
+<div id="bl"></div>
+</div>
+<div id="bk" class="tools" style="margin-top:16px" hidden><button id="bks">⬇ Stock file</button><button id="bkv">⬇ Sales file</button><button id="bkb">⬇ Purchases file</button></div>
+<div class="tools" style="margin-top:8px"><button id="bkj">⬇ Backup (JSON)</button><button id="bkr">⬆ Restore backup</button></div>
+<div class="tools" style="margin-top:8px"><button id="bkc" class="p">☁ Save backup to Google Drive / share</button></div>
+<input type="file" id="bkf" accept=".json,application/json" hidden>
+<div class="sub" id="bkm"></div>
+<div class="sub" id="ver" style="margin-top:10px;opacity:.7"></div>
+<div class="tools" style="margin-top:10px"><button id="plock">🔒 Lock now</button><button id="pchg">Set / change PIN</button><button id="sgo" hidden>Sign out</button></div>
+</main>
+<div id="fabs"><button class="p" id="selln">💰 Sell</button><button class="p" id="add">➕ Purchase</button></div>
+
+<datalist id="vlist"></datalist>
+<dialog id="dlg">
+<h2 id="dt" style="margin:0 0 4px;font-size:18px">New item</h2>
+<label for="fn">Name (e.g. Redmi Note 13)</label><input id="fn" autocomplete="off">
+<div id="fsug"></div>
+<div class="g2">
+<div><label for="fb">Brand</label><input id="fb"></div>
+<div><label for="fcat">Category</label><select id="fcat"></select></div>
+<div><label for="fcost">Cost price (KWD)</label><input id="fcost" type="number" min="0" inputmode="decimal"></div>
+<div><label for="fprice">Selling price (KWD)</label><input id="fprice" type="number" min="0" inputmode="decimal"></div>
+<div><label for="fqty">Stock quantity</label><input id="fqty" type="number" min="0" inputmode="numeric"></div>
+<div><label for="fmin">Low-stock alert (qty)</label><input id="fmin" type="number" min="0" inputmode="numeric"></div>
+</div>
+<label for="fv">Vendor (optional)</label><input id="fv" list="vlist" autocomplete="off">
+<label for="fim">IMEI numbers (one per line, optional)</label><textarea id="fim" rows="3"></textarea>
+<div class="sub" id="fimw" style="color:var(--warn)"></div>
+<button id="fscan" type="button" style="margin-top:6px">📷 Scan IMEI</button>
+<label for="fmo">EAN / Barcode (same for every unit of this product, optional)</label><input id="fmo" autocomplete="off">
+<button id="fsscan" type="button" style="margin-top:6px">📷 Scan EAN / barcode</button>
+<div id="err" class="sub" style="color:var(--bad);margin-top:8px"></div>
+<div class="acts">
+<button id="del" class="del" hidden>Delete</button><span class="sp"></span>
+<button id="cancel">Cancel</button><button id="save" class="p">Save</button>
+</div>
+</dialog>
+<dialog id="sd"><h2 style="margin:0 0 8px;font-size:18px">Sell</h2>
+<input id="sq" type="search" placeholder="Type product name, brand or code" aria-label="Search product" autocomplete="off">
+<div id="sr" style="margin-top:8px;max-height:36vh;overflow:auto"></div>
+<div id="sf" hidden>
+<div class="row" style="margin:0 0 4px"><div class="info" style="cursor:default"><div class="nm" id="sfn"></div><div class="sub" id="sfs"></div></div><button id="sfx">Change</button></div>
+<div id="sim" hidden><label for="sdi">Which IMEI was sold?</label><select id="sdi"></select>
+<input id="sdim" placeholder="…or scan / type the IMEI here" autocomplete="off" inputmode="numeric" style="margin-top:6px">
+<button id="sscan" type="button" style="margin-top:6px">📷 Scan to select</button></div>
+<div class="g2"><div id="sqw"><label for="sn">Quantity</label><input id="sn" type="number" min="1" value="1" inputmode="numeric"></div>
+<div><label for="sdp">Sold price each (KWD)</label><input id="sdp" type="number" min="0" inputmode="decimal"></div></div>
+</div>
+<div id="sderr" class="sub" style="color:var(--bad);margin-top:8px"></div>
+<div class="acts"><span class="sp"></span><button id="sdc">Cancel</button><button id="sdok" class="p" disabled>Record sale</button></div></dialog>
+<dialog id="sl"><h2 style="margin:0 0 6px;font-size:18px">Today’s sales</h2><div id="slb"></div>
+<div class="acts"><span class="sp"></span><button id="slc">Close</button></div></dialog>
+<dialog id="sc"><h2 id="sct" style="margin:0 0 6px;font-size:18px">Scan IMEI barcode</h2>
+<div id="scv" style="width:100%;min-height:120px"></div>
+<div class="sub" id="scm" style="margin-top:8px"></div>
+<input type="file" id="scf" accept="image/*" capture="environment" hidden>
+<div class="acts"><button id="scp">Use photo</button><span class="sp"></span><button id="scx" class="p">Done</button></div></dialog>
+<dialog id="rs"><h2 style="margin:0 0 4px;font-size:18px">Add stock (new purchase)</h2><div class="sub" id="rsn"></div>
+<div class="g2"><div id="rqw"><label for="rq">Quantity added</label><input id="rq" type="number" min="1" value="1" inputmode="numeric"></div>
+<div><label for="rc">Purchase cost each (KWD)</label><input id="rc" type="number" min="0" inputmode="decimal"></div>
+<div style="grid-column:1/-1"><label for="rv">Vendor (optional)</label><input id="rv" list="vlist" autocomplete="off"></div></div>
+<div id="rim"><label for="rim2">New IMEI numbers (one per line)</label><textarea id="rim2" rows="3"></textarea>
+<div class="sub" id="rimw" style="color:var(--warn)"></div>
+<button id="rscan" type="button" style="margin-top:6px">📷 Scan IMEI</button></div>
+<div class="sub" id="rsum" style="margin-top:8px"></div>
+<div id="rerr" class="sub" style="color:var(--bad)"></div>
+<div class="acts"><span class="sp"></span><button id="rcc">Cancel</button><button id="rok" class="p">Add stock</button></div></dialog>
+<dialog id="ed"><h2 style="margin:0 0 4px;font-size:18px">Edit sale</h2><div class="sub" id="edn"></div>
+<label for="edp">Sold price (KWD)</label><input id="edp" type="number" min="0" inputmode="decimal">
+<label for="edco">Cost price (KWD)</label><input id="edco" type="number" min="0" inputmode="decimal">
+<label for="edt">Date and time</label><input id="edt" type="datetime-local">
+<div id="ederr" class="sub" style="color:var(--bad);margin-top:8px"></div>
+<div class="acts"><span class="sp"></span><button id="edc">Cancel</button><button id="edok" class="p">Save</button></div></dialog>
+<dialog id="li"><h2 style="margin:0 0 4px;font-size:18px">Sign in</h2><div class="sub">Use the email and password given by the shop owner.</div>
+<label for="lim">Email</label><input id="lim" type="email" autocomplete="username" inputmode="email">
+<label for="lip">Password</label><input id="lip" type="password" autocomplete="current-password">
+<div id="lie" class="sub" style="color:var(--bad);margin-top:8px;min-height:22px"></div>
+<div class="acts"><span class="sp"></span><button id="lib" class="p">Sign in</button></div></dialog>
+<dialog id="pd"><h2 style="margin:0 0 8px;font-size:18px">Purchase (add stock)</h2>
+<input id="pq" type="search" placeholder="Type name, brand, code, IMEI or EAN / barcode" autocomplete="off" aria-label="Find product">
+<div id="pr" style="margin-top:8px;max-height:40vh;overflow:auto"></div>
+<div class="acts"><button id="pn">＋ New product</button><span class="sp"></span><button id="pc">Cancel</button></div></dialog>
+<dialog id="fd"><h2 style="margin:0 0 6px;font-size:18px">Find by IMEI / EAN / barcode</h2>
+<input id="fdq" type="search" placeholder="Type or scan an IMEI or EAN / barcode" autocomplete="off" aria-label="IMEI or EAN barcode">
+<div class="tools" style="margin-top:8px"><button id="fds1">📷 Scan IMEI</button><button id="fds2">📷 Scan EAN / barcode</button><button id="fdg" class="p">Search</button></div>
+<div id="fdr" style="margin-top:6px"></div>
+<div class="acts"><span class="sp"></span><button id="fdc">Close</button></div></dialog>
+<dialog id="lk"><h2 id="lkt" style="margin:0;font-size:20px"></h2>
+<input id="lkp" type="password" inputmode="numeric" maxlength="4" autocomplete="off" aria-label="PIN">
+<div class="sub" id="lkm" style="margin-top:10px;min-height:22px"></div>
+<div class="acts"><span class="sp"></span><button id="lks" hidden></button><span class="sp"></span></div></dialog>
+
+<script>
+const CATS=["Phone","Charger","Cable","Earphones / Headset","Case / Tempered Glass","Power Bank","Speaker / Watch","Other"];
+const OLDC={"ഫോൺ":"Phone","ചാർജർ":"Charger","കേബിൾ":"Cable","ഇയർഫോൺ / ഹെഡ്സെറ്റ്":"Earphones / Headset","കവർ / ടെമ്പർ ഗ്ലാസ്":"Case / Tempered Glass","പവർ ബാങ്ക്":"Power Bank","സ്പീക്കർ / വാച്ച്":"Speaker / Watch","മറ്റുള്ളവ":"Other"};
+const fixCat=i=>{i.cat=OLDC[i.cat]||i.cat;if(!i.model&&(i.serials||[]).length)i.model=i.serials[0];return i};
+const KEY="shopstock";
+let items=[],sales=[],buys=[],editId=null,delArmed=false,db=null,sellId=null;
+try{const l=JSON.parse(localStorage.getItem(KEY)||"[]");items=(Array.isArray(l)?l:(l.items||[])).map(fixCat);sales=l.sales||[];buys=l.buys||[]}catch(e){}
+const loc=items.slice(),locS=sales.slice(),locB=buys.slice();
+const $=id=>document.getElementById(id);
+const sy=t=>{$("sync").textContent=t};
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify({items,sales,buys}))}catch(e){}};
+const W=(c,o)=>db?db.collection(c).doc(o.id).set(o).catch(()=>sy("Could not save – edit permission needed")):persist();
+const D=(c,id)=>db?db.collection(c).doc(id).delete().catch(()=>sy("Could not delete")):persist();
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const inr=n=>"KWD "+(Math.round(n*1000)/1000).toLocaleString("en-US",{minimumFractionDigits:3,maximumFractionDigits:3});
+const td=()=>{const d=new Date();d.setHours(0,0,0,0);return d.getTime()};
+$("fc").innerHTML='<option value="">All categories</option>'+CATS.map(c=>`<option>${c}</option>`).join("");
+$("fcat").innerHTML=CATS.map(c=>`<option>${c}</option>`).join("");
+const iv=i=>(i.imeis||[]).length&&i.icost?i.imeis.reduce((a,x)=>a+(i.icost[x]!=null?i.icost[x]:i.cost),0):i.qty*i.cost;
+const nextCode=()=>Math.max(999,...items.map(i=>parseInt(i.code)||0))+1;
+function assignCodes(){items.filter(i=>!i.code).sort((a,b)=>a.id<b.id?-1:1).forEach(i=>{i.code=nextCode();W("items",i)})}
+const st=i=>i.qty<=0?"out":i.qty<=i.min?"low":"";
+function render(){
+  const q=$("q").value.trim().toLowerCase(),c=$("fc").value;
+  const v=items.filter(i=>(!c||i.cat===c)&&(!q||(i.name+" "+i.brand+" "+(i.code||"")+" "+(i.model||"")+" "+(i.imeis||[]).join(" ")).toLowerCase().includes(q)))
+    .sort((a,b)=>a.name.localeCompare(b.name));
+  $("sQty").textContent=items.reduce((s,i)=>s+i.qty,0);
+  $("sVal").textContent=inr(items.reduce((s,i)=>s+iv(i),0));
+  $("sLow").textContent=items.filter(i=>st(i)).length;
+  const ts=sales.filter(s=>s.ts>=td());
+  $("sSale").textContent=inr(ts.reduce((a,s)=>a+s.price,0));
+  $("sProfit").textContent=inr(ts.reduce((a,s)=>a+s.price-s.cost,0));
+  $("list").innerHTML=v.length?v.map(i=>{const s=st(i);return `<div class="row ${s}">
+<div class="info" data-e="${i.id}"><div class="nm">${esc(i.name)}${s?`<span class="tag ${s}">${s=="out"?"Out":"Low"}</span>`:""}</div>
+<div class="sub">#${i.code||""} · ${esc(i.brand||"-")} · ${esc(i.cat)}${i.model?" · "+esc(i.model):""}${i.price?" · Sell "+inr(i.price):""}</div></div>
+<div class="qty"><button data-d="${i.id}" aria-label="Reduce stock">−</button><output>${i.qty}</output><button data-p="${i.id}" aria-label="Add stock">+</button></div></div>`}).join("")
+  :`<div class="empty">${items.length?"No items found. Try a different search.":"No items yet. Tap “Purchase” below, then “New product”, to add your first item."}</div>`;
+  if(view==="v")renderSales();
+  if(view==="b")renderBuys();
+}
+$("list").addEventListener("click",e=>{
+  const t=e.target.closest("[data-m],[data-p],[data-d],[data-e]");if(!t)return;
+  if(t.dataset.e)return openForm(t.dataset.e);
+  const it=items.find(i=>i.id===(t.dataset.m||t.dataset.p||t.dataset.d));
+  const hasIm=(it.imeis||[]).length>0;
+  if(t.dataset.d){if(hasIm)return openForm(it.id);it.qty=Math.max(0,it.qty-1);W("items",it);render();return}
+  if(t.dataset.p){openRecv(it);return}
+  if(it.qty<=0)return;
+  openSellDlg(it);
+});
+$("q").oninput=render;$("fc").onchange=render;
+function openForm(id){
+  editId=id||null;delArmed=false;$("err").textContent="";
+  const i=items.find(x=>x.id===id)||{name:"",brand:"",cat:CATS[0],cost:"",price:"",qty:"",min:2};
+  $("dt").textContent=id?"Edit item #"+i.code:"New item (code "+nextCode()+")";
+  $("fn").value=i.name;$("fb").value=i.brand;$("fcat").value=i.cat;$("fcost").value=i.cost;
+  $("fprice").value=i.price;$("fqty").value=i.qty;$("fmin").value=i.min;$("fim").value=(i.imeis||[]).join("\n");$("fmo").value=i.model||"";$("fv").value=i.vendor||"";$("fprice").closest("div").hidden=!id;fillVendors();
+  $("del").hidden=!id;$("del").textContent="Delete";renderSug();$("dlg").showModal();
+}
+
+$("cancel").onclick=()=>$("dlg").close();
+$("save").onclick=()=>{
+  const name=$("fn").value.trim();
+  if(!name){$("err").textContent="Enter the product name.";return}
+  const n=id=>Math.max(0,parseFloat($(id).value)||0);
+  const im=[...new Set($("fim").value.split(/[\s,]+/).filter(Boolean))];
+  const badIm=im.filter(x=>!/^\d{15,16}$/.test(x));
+  if(badIm.length){$("err").textContent="Not a valid IMEI (must be 15–16 digits): "+badIm.slice(0,3).join(", ");return}
+  const mo=$("fmo").value.trim();
+  const dupIt=items.find(i=>i.id!==editId&&im.some(x=>(i.imeis||[]).includes(x)));
+  if(dupIt){$("err").textContent="This IMEI is already in stock under "+dupIt.name+" (#"+dupIt.code+").";return}
+  const sameModel=mo&&items.find(i=>i.id!==editId&&(i.model||"").toLowerCase()===mo.toLowerCase());
+  if(sameModel){$("err").textContent="A product with this EAN / barcode already exists: "+sameModel.name+" (#"+sameModel.code+"). Use Purchase → Add stock for it.";return}
+  const d={name,brand:$("fb").value.trim(),cat:$("fcat").value,cost:n("fcost"),price:n("fprice"),qty:Math.max(im.length,Math.floor(n("fqty"))),min:Math.floor(n("fmin")),imeis:im,model:mo,vendor:$("fv").value.trim()};
+  let it=items.find(i=>i.id===editId);
+  if(it)Object.assign(it,d);else{it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...d,code:nextCode()};items.push(it)}
+  W("items",it);
+  if(!editId&&it.qty>0){if(im.length){it.icost={};im.forEach(x=>{it.icost[x]=it.cost})}logBuy(it,it.qty,it.cost,im,null,d.vendor)}
+  W("items",it);render();$("dlg").close();
+};
+$("del").onclick=()=>{
+  if(!delArmed){delArmed=true;$("del").textContent="Sure? Tap again";return}
+  items=items.filter(i=>i.id!==editId);D("items",editId);render();$("dlg").close();
+};
+function sell(it,imei,price){
+  const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),iid:it.id,code:it.code,name:it.name,price,cost:(imei&&it.icost&&it.icost[imei]!=null?it.icost[imei]:it.cost),imei:imei||"",ts:Date.now()};
+  it.qty=Math.max(0,it.qty-1);if(imei)it.imeis=it.imeis.filter(x=>x!==imei);
+  sales.unshift(s);W("items",it);W("sales",s);render();
+}
+function openSellDlg(it){$("sq").value="";pickNone();renderSR();$("sd").showModal();if(it)pick(it);else setTimeout(()=>$("sq").focus(),60)}
+function renderSR(){
+  const q=$("sq").value.trim().toLowerCase();
+  const v=items.filter(i=>i.qty>0&&(!q||(i.name+" "+i.brand+" "+(i.code||"")+" "+(i.model||"")+" "+(i.imeis||[]).join(" ")).toLowerCase().includes(q))).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,20);
+  $("sr").innerHTML=v.length?v.map(i=>`<div class="row" style="margin:6px 0"><div class="info" data-s="${i.id}"><div class="nm">${esc(i.name)}</div><div class="sub">#${i.code||""} · ${esc(i.brand||"-")} ${i.price?" · "+inr(i.price):""} · Stock ${i.qty}</div></div></div>`).join(""):'<div class="empty" style="padding:16px">No matching items in stock.</div>';
+}
+function pick(it){
+  sellId=it.id;$("sr").hidden=true;$("sq").hidden=true;$("sf").hidden=false;
+  $("sfn").textContent=it.name;$("sfs").textContent="#"+(it.code||"")+" · Stock "+it.qty;
+  const im=(it.imeis||[]).length>0;$("sim").hidden=!im;$("sqw").hidden=im;
+  if(im)$("sdi").innerHTML=it.imeis.map(x=>`<option>${esc(x)}</option>`).join("")+(it.qty>it.imeis.length?'<option value="">No IMEI (untracked unit)</option>':"");
+  $("sn").value=1;$("sdp").value=it.price||"";$("sdok").disabled=false;$("sderr").textContent="";
+}
+function pickNone(){sellId=null;$("sr").hidden=false;$("sq").hidden=false;$("sf").hidden=true;$("sdok").disabled=true;$("sderr").textContent=""}
+$("selln").onclick=()=>openSellDlg();
+$("sq").oninput=renderSR;
+$("sr").onclick=e=>{const t=e.target.closest("[data-s]");if(!t)return;const it=items.find(i=>i.id===t.dataset.s);if(it)pick(it)};
+$("sfx").onclick=()=>{pickNone();renderSR();$("sq").focus()};
+let vmode="sum",view="s";
+let rcId=null;
+function openRecv(it){
+  rcId=it.id;
+  $("rsn").textContent=it.name+" · #"+(it.code||"")+(it.model?" · "+it.model:"")+" · In stock "+it.qty+" · Avg cost "+inr(it.cost);
+  const tr=(it.imeis||[]).length>0;
+  $("rim").hidden=false;$("rqw").hidden=false;
+  $("rq").value=1;$("rc").value=it.cost;$("rv").value=it.vendor||"";fillVendors();$("rim2").value="";$("rerr").textContent="";
+  recvPrev();$("rs").showModal();
+  if(window.matchMedia&&matchMedia("(pointer:fine)").matches)setTimeout(()=>$("rim2").focus(),80);
+}
+function recvVals(){
+  const it=items.find(i=>i.id===rcId);
+  const im=[...new Set($("rim2").value.split(/[\s,]+/).filter(Boolean))];
+  return{it,im,q:im.length||(Math.floor(parseFloat($("rq").value))||0),c:parseFloat($("rc").value)};
+}
+function recvPrev(){
+  imeiWarn("rim2","rimw");
+  const{it,im,q,c}=recvVals();$("rqw").style.visibility=im.length?"hidden":"visible";
+  if(!it||!(q>0)||!(c>=0)){$("rsum").textContent="";return}
+  const nq=it.qty+q;
+  $("rsum").textContent="Adding "+q+" → stock "+nq+" · new average cost "+inr((it.qty*it.cost+q*c)/nq);
+}
+["rq","rc","rim2"].forEach(id=>$(id).oninput=recvPrev);
+$("rcc").onclick=()=>$("rs").close();
+$("rscan").onclick=()=>openScan(t=>{
+  const it=items.find(i=>i.id===rcId);
+  const a=$("rim2").value.split(/[\s,]+/).filter(Boolean);
+  if(a.includes(t))return"Already added: "+t;
+  if(it&&(it.imeis||[]).includes(t))return"Already in stock: "+t;
+  a.push(t);$("rim2").value=a.join("\n");recvPrev();return"✔ Added: "+t+" (total "+a.length+")";
+});
+$("rok").onclick=()=>{
+  const{it,im,q,c}=recvVals();if(!it)return;
+  const badIm=im.filter(x=>!/^\d{15,16}$/.test(x));
+  if(badIm.length){$("rerr").textContent="Not a valid IMEI (must be 15–16 digits): "+badIm.slice(0,3).join(", ");return}
+  const vn=$("rv").value.trim();
+  if(!(q>0)){$("rerr").textContent="Enter the quantity (or IMEIs).";return}
+  if(!(c>=0)){$("rerr").textContent="Enter the purchase cost.";return}
+  const dup=im.find(x=>(it.imeis||[]).includes(x));
+  if(dup){$("rerr").textContent="Already in stock: "+dup;return}
+  const nq=it.qty+q;
+  it.cost=Math.round((it.qty*it.cost+q*c)/nq*1000)/1000;
+  if(vn)it.vendor=vn;
+  it.qty=nq;
+  if(im.length){it.imeis=(it.imeis||[]).concat(im);it.icost=it.icost||{};im.forEach(x=>{it.icost[x]=c})}
+  logBuy(it,q,c,im,null,vn);W("items",it);render();$("rs").close();
+};
+function logBuy(it,q,c,im,sr,vn){
+  const b={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),iid:it.id,code:it.code,name:it.name,qty:q,cost:c,imeis:im||[],serials:sr||[],vendor:vn||"",ts:Date.now()};
+  buys.unshift(b);W("purchases",b);
+}
+let bwin=[],bolder=[],ballLoaded=false;
+const mergeBuys=()=>{const ids=new Set(bwin.map(b=>b.id));buys=bwin.concat(bolder.filter(b=>!ids.has(b.id)))};
+async function loadAllB(){
+  if(!db||ballLoaded)return;
+  if(view==="b")$("bt").textContent="Loading all purchases…";
+  const out=[];let last=null;
+  try{
+    for(;;){
+      let q=db.collection("purchases");
+      if(last!==null)q=q.where("ts","<",last);
+      const s=await q.orderBy("ts","desc").limit(1000).get();
+      const d=s.docs.map(x=>({...x.data(),id:x.id}));
+      out.push(...d);
+      if(d.length<1000)break;
+      last=d[d.length-1].ts;
+    }
+  }catch(e){sy("Could not load all purchases");return}
+  bolder=out;ballLoaded=true;mergeBuys();render();
+}
+function renderBuys(){
+  const q=$("bq").value.trim().toLowerCase(),from=periodStart($("bp").value);
+  const v=buys.filter(b=>b.ts>=from&&(!q||(b.name+" "+(b.code||"")+" "+(b.imeis||[]).join(" ")+" "+(b.serials||[]).join(" ")+" "+(b.vendor||"")).toLowerCase().includes(q)));
+  $("bt").textContent=v.length+" purchases · "+v.reduce((a,b)=>a+b.qty,0)+" units · Total cost "+inr(v.reduce((a,b)=>a+b.qty*b.cost,0));
+  $("bl").innerHTML=v.length?v.map(b=>{const d=new Date(b.ts);return `<div class="row"><div class="info" style="cursor:default"><div class="nm">${esc(b.name)} × ${b.qty}</div><div class="sub">${d.toLocaleDateString("en-GB")} ${d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})} · #${b.code||""} · ${inr(b.cost)} each · ${inr(b.qty*b.cost)}${(b.imeis||[]).length?" · IMEI "+esc(b.imeis.join(", ")):""}${(b.serials||[]).length?" · S/N "+esc(b.serials.join(", ")):""}${b.vendor?" · Vendor: "+esc(b.vendor):""}</div></div></div>`}).join(""):'<div class="empty">No purchases in this period.</div>';
+}
+$("tbb").onclick=()=>setView("b");
+$("bq").oninput=renderBuys;
+$("bp").onchange=async()=>{if($("bp").value==="all")await loadAllB();renderBuys()};
+$("fsscan").onclick=()=>openScan(t=>{
+  $("fmo").value=t;renderSug();
+  const sg=editId?null:sugList()[0];
+  return"✔ Scanned: "+t+(sg?" · Matches existing item: "+sg.i.name:"");
+},true,"serial");
+const fmtDT=ts=>{const d=new Date(ts);return d.toLocaleDateString("en-GB")+" "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})};
+async function lookup(code){
+  code=String(code||"").trim();
+  if(!code){$("fdr").innerHTML="";return}
+  $("fdr").innerHTML='<div class="sub">Searching…</div>';
+  await loadAll();await loadAllB();
+  const has=a=>(a||[]).includes(code);
+  const it=items.find(i=>has(i.imeis)||has(i.serials)||(i.model||"").toLowerCase()===code.toLowerCase());
+  const b=buys.filter(x=>has(x.imeis)||has(x.serials)).sort((x,y)=>y.ts-x.ts)[0];
+  const sale=sales.filter(s=>s.imei===code).sort((x,y)=>y.ts-x.ts)[0];
+  if(!it&&!b&&!sale){$("fdr").innerHTML='<div class="empty" style="padding:16px">No record of '+esc(code)+'.</div>';return}
+  const name=(it&&it.name)||(sale&&sale.name)||(b&&b.name)||"";
+  const pc=(it&&it.code)||(sale&&sale.code)||(b&&b.code)||"";
+  const cost=it&&it.icost&&it.icost[code]!=null?it.icost[code]:(b?b.cost:(sale?sale.cost:null));
+  const rows=[["Product",esc(name)+(pc?" · #"+pc:"")],["Number",esc(code)],["Status",it?"In stock":(sale?"Sold":"Not in stock")],
+    ["Purchase date",b?fmtDT(b.ts):"Not recorded"],["Purchase price",cost!=null?inr(cost):"Not recorded"]];
+  if(b&&b.vendor)rows.push(["Vendor",esc(b.vendor)]);
+  if(it){if(it.price)rows.push(["Selling price",inr(it.price)]);rows.push(["Quantity in stock",String(it.qty)])}
+  if(!it&&sale){rows.push(["Sold on",fmtDT(sale.ts)],["Sold price",inr(sale.price)],["Profit",inr(sale.price-sale.cost)])}
+  $("fdr").innerHTML=rows.map(r=>`<div class="sub" style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)"><span>${r[0]}</span><b style="color:var(--ink);text-align:right">${r[1]}</b></div>`).join("");
+}
+$("tbf").onclick=()=>{$("fdq").value="";$("fdr").innerHTML="";$("fd").showModal()};
+$("fdc").onclick=()=>$("fd").close();
+$("fdg").onclick=()=>lookup($("fdq").value);
+$("fdq").addEventListener("keydown",e=>{if(e.key==="Enter")lookup($("fdq").value)});
+$("fds1").onclick=()=>openScan(t=>{$("fdq").value=t;lookup(t);return"✔ "+t},true,"imei");
+$("fds2").onclick=()=>openScan(t=>{$("fdq").value=t;lookup(t);return"✔ "+t},true,"serial");
+function sugList(){
+  const q=$("fn").value.trim().toLowerCase();
+  const im=[...new Set($("fim").value.split(/[\s,]+/).filter(Boolean))];
+  const mo=$("fmo").value.trim().toLowerCase();
+  const tac=n=>/^\d{15,16}$/.test(n)?n.slice(0,8):null;
+  const tacs=new Set(im.map(tac).filter(Boolean));
+  const out=[];
+  items.forEach(i=>{
+    const r=[],m=(i.model||"").toLowerCase();
+    if(mo&&m===mo)r.push("same EAN / barcode");
+    else if(mo.length>=3&&m&&(m.includes(mo)||mo.includes(m)))r.push("similar EAN / barcode");
+    if(im.some(n=>(i.imeis||[]).includes(n)))r.push("this IMEI is already registered");
+    else if(tacs.size&&(i.imeis||[]).concat(...buys.filter(b=>b.iid===i.id).map(b=>b.imeis||[])).some(x=>tacs.has(tac(x))))r.push("same model (IMEI prefix)");
+    if(q.length>=2&&(i.name+" "+i.brand+" "+(i.code||"")+" "+(i.model||"")).toLowerCase().includes(q))r.push("name match");
+    if(r.length)out.push({i,r});
+  });
+  return out.sort((a,b)=>b.r.length-a.r.length).slice(0,5);
+}
+function renderSug(){
+  imeiWarn("fim","fimw");
+  const box=$("fsug");
+  if(editId){box.innerHTML="";return}
+  const f=sugList();
+  box.innerHTML=f.length?'<div class="sub" style="margin:6px 0 2px">Already in your list? Tap to add stock to it instead of creating a duplicate:</div>'+f.map(x=>`<div class="row" style="margin:4px 0;padding:8px"><div class="info" data-sg="${x.i.id}"><div class="nm">${esc(x.i.name)}</div><div class="sub">#${x.i.code||""} · ${esc(x.i.brand||"-")} · Stock ${x.i.qty} · ${x.r.join(", ")}</div></div><button class="p" data-sg="${x.i.id}">Add stock</button></div>`).join(""):"";
+}
+$("fsug").onclick=e=>{
+  const t=e.target.closest("[data-sg]");if(!t)return;
+  const it=items.find(i=>i.id===t.dataset.sg);if(!it)return;
+  const im=[...new Set($("fim").value.split(/[\s,]+/).filter(Boolean))].filter(x=>!(it.imeis||[]).includes(x));
+  const cost=$("fcost").value,price=$("fprice").value,qty=$("fqty").value;
+  $("dlg").close();openRecv(it);
+  $("rim2").value=im.join("\n");
+  if(cost!=="")$("rc").value=cost;
+  if($("fv").value.trim())$("rv").value=$("fv").value.trim();
+  if(qty!==""&&!im.length)$("rq").value=qty;
+  recvPrev();
+};
+["fn","fim","fmo"].forEach(id=>$(id).addEventListener("input",renderSug));
+function renderPR(){
+  const q=$("pq").value.trim().toLowerCase();
+  if(!q){$("pr").innerHTML='<div class="sub" style="padding:8px 0">Type to find an existing product and add stock to it, or tap “New product”.</div>';return}
+  const v=items.filter(i=>(i.name+" "+i.brand+" "+(i.code||"")+" "+(i.model||"")+" "+(i.imeis||[]).join(" ")+" "+(i.serials||[]).join(" ")).toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,20);
+  $("pr").innerHTML=v.length?v.map(i=>`<div class="row" style="margin:6px 0"><div class="info" data-p2="${i.id}"><div class="nm">${esc(i.name)}</div><div class="sub">#${i.code||""} · ${esc(i.brand||"-")} · Stock ${i.qty}${i.model?" · "+esc(i.model):""} · Avg cost ${inr(i.cost)}</div></div><button class="p" data-p2="${i.id}">Add stock</button></div>`).join(""):'<div class="empty" style="padding:16px">No matching product. Tap “New product”.</div>';
+}
+$("add").onclick=()=>{$("pq").value="";renderPR();$("pd").showModal();setTimeout(()=>$("pq").focus(),60)};
+$("pq").oninput=renderPR;
+$("pr").onclick=e=>{const t=e.target.closest("[data-p2]");if(!t)return;const it=items.find(i=>i.id===t.dataset.p2);if(it){$("pd").close();openRecv(it)}};
+$("pc").onclick=()=>$("pd").close();
+$("pn").onclick=()=>{
+  const nm=$("pq").value.trim();
+  $("pd").close();openForm();
+  if(nm){if(/^\d{15,16}$/.test(nm))$("fim").value=nm;else $("fn").value=nm;renderSug()}
+};
+function vendorNames(){
+  const s=new Set();
+  buys.forEach(b=>{const n=(b.vendor||"").trim();if(n)s.add(n)});
+  items.forEach(i=>{const n=(i.vendor||"").trim();if(n)s.add(n)});
+  return [...s].sort();
+}
+function fillVendors(){$("vlist").innerHTML=vendorNames().map(n=>`<option value="${esc(n)}">`).join("")}
+$("ver").textContent="App version 20 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
+function imeiWarn(id,w){
+  const b=$(id).value.split(/[\s,]+/).filter(Boolean).filter(x=>!/^\d{15,16}$/.test(x));
+  $(w).textContent=b.length?"Not a valid IMEI (15–16 digits): "+b.slice(0,3).join(", ")+(b.length>3?" …":""):"";
+}
+$("sq").addEventListener("keydown",e=>{
+  if(e.key!=="Enter")return;
+  e.preventDefault();
+  const v=$("sq").value.trim();
+  const it=items.find(i=>(i.imeis||[]).includes(v));
+  if(it){pick(it);$("sdi").value=v;$("sdp").focus()}
+});
+function selImei(){
+  const v=$("sdim").value.trim();if(!v)return;
+  const o=[...$("sdi").options].find(x=>x.value===v);
+  if(o){$("sdi").value=v;$("sderr").textContent="";$("sdim").value="";$("sdp").focus()}
+  else $("sderr").textContent="This IMEI is not in stock for this product: "+v;
+}
+$("sdim").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();selImei()}});
+$("sdim").addEventListener("change",selImei);
+let win=[],older=[],allLoaded=false;
+const mergeSales=()=>{const ids=new Set(win.map(s=>s.id));sales=win.concat(older.filter(s=>!ids.has(s.id)))};
+async function loadAll(){
+  if(!db||allLoaded)return;
+  if(view==="v")$("vt").textContent="Loading all sales…";
+  const out=[];let last=null;
+  try{
+    for(;;){
+      let q=db.collection("sales");
+      if(last!==null)q=q.where("ts","<",last);
+      const s=await q.orderBy("ts","desc").limit(1000).get();
+      const d=s.docs.map(x=>({...x.data(),id:x.id}));
+      out.push(...d);
+      if(d.length<1000)break;
+      last=d[d.length-1].ts;
+    }
+  }catch(e){sy("Could not load all sales");return}
+  older=out;allLoaded=true;mergeSales();render();
+}
+function setView(v){
+  view=v;$("vs").hidden=v!=="s";$("vv").hidden=v!=="v";$("vb").hidden=v!=="b";$("add").hidden=v!=="s";
+  $("tbs").classList.toggle("p",v==="s");$("tbv").classList.toggle("p",v==="v");$("tbb").classList.toggle("p",v==="b");
+  if(v==="v")renderSales();
+  if(v==="b")renderBuys();
+}
+function periodStart(p){const d=new Date();d.setHours(0,0,0,0);if(p==="today")return d.getTime();if(p==="week")return d.getTime()-6*864e5;if(p==="month"){d.setDate(1);return d.getTime()}return 0}
+function renderSales(){
+  const q=$("vq").value.trim().toLowerCase(),from=periodStart($("vp").value);
+  const v=sales.filter(s=>s.ts>=from&&(!q||(s.name+" "+(s.code||"")+" "+(s.imei||"")).toLowerCase().includes(q)));
+  const rev=v.reduce((a,s)=>a+s.price,0),pr=v.reduce((a,s)=>a+s.price-s.cost,0);
+  $("vt").textContent=v.length+" sold · Revenue "+inr(rev)+" · Profit "+inr(pr);
+  if(vmode==="sum"){
+    const m={};
+    v.forEach(s=>{const o=m[s.iid]||(m[s.iid]={name:s.name,code:s.code,n:0,rev:0,pr:0});o.n++;o.rev+=s.price;o.pr+=s.price-s.cost});
+    const a=Object.values(m).sort((x,y)=>y.n-x.n);
+    $("vl").innerHTML=a.length?a.map(o=>`<div class="row" data-g="${esc(String(o.code||o.name))}" style="cursor:pointer"><div class="info"><div class="nm">${esc(o.name)}</div><div class="sub">#${o.code||""} · Sold ${o.n} · Revenue ${inr(o.rev)} · Profit ${inr(o.pr)}</div></div><div class="qty"><output>${o.n}</output></div></div>`).join(""):'<div class="empty">No sales in this period.</div>';
+  }else{
+    $("vl").innerHTML=v.length?v.map(s=>{const d=new Date(s.ts);return `<div class="row"><div class="info" data-ed="${s.id}"><div class="nm">${esc(s.name)} · ${inr(s.price)}</div><div class="sub">${d.toLocaleDateString("en-GB")} ${d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}${s.code?" · #"+s.code:""}${s.imei?" · IMEI "+esc(s.imei):""}</div></div><div style="display:flex;gap:6px"><button data-ed="${s.id}">Edit</button><button data-u="${s.id}">Undo</button></div></div>`}).join(""):'<div class="empty">No sales in this period.</div>';
+  }
+  $("vm1").classList.toggle("p",vmode==="sum");$("vm2").classList.toggle("p",vmode==="all");
+}
+$("tbs").onclick=()=>setView("s");$("tbv").onclick=()=>setView("v");
+$("vq").oninput=renderSales;$("vp").onchange=async()=>{if($("vp").value==="all")await loadAll();renderSales()};
+$("vm1").onclick=()=>{vmode="sum";renderSales()};$("vm2").onclick=()=>{vmode="all";renderSales()};
+$("sToday").onclick=()=>{$("vp").value="today";$("vq").value="";vmode="sum";setView("v")};
+let edId=null;
+$("vl").onclick=e=>{
+  const g=e.target.closest("[data-g]");
+  if(g){$("vq").value=g.dataset.g;vmode="all";renderSales();return}
+  const ee=e.target.closest("[data-ed]");
+  if(ee){
+    const s=sales.find(x=>x.id===ee.dataset.ed);if(!s)return;
+    edId=s.id;$("edn").textContent=s.name+(s.code?" · #"+s.code:"")+(s.imei?" · IMEI "+s.imei:"");
+    $("edp").value=s.price;$("edco").value=s.cost;
+    $("edt").value=new Date(s.ts-new Date(s.ts).getTimezoneOffset()*60000).toISOString().slice(0,16);
+    $("ederr").textContent="";$("ed").showModal();return;
+  }
+  const b=e.target.closest("[data-u]");if(!b)return;
+  if(b.dataset.a!=="1"){b.dataset.a="1";b.textContent="Sure?";return}
+  const s=sales.find(x=>x.id===b.dataset.u);if(!s)return;
+  const it=items.find(i=>i.id===s.iid);
+  if(it){it.qty++;if(s.imei)(it.imeis=it.imeis||[]).push(s.imei);W("items",it)}
+  sales=sales.filter(x=>x!==s);older=older.filter(x=>x.id!==s.id);win=win.filter(x=>x.id!==s.id);D("sales",s.id);render();
+};
+$("edc").onclick=()=>$("ed").close();
+$("edok").onclick=()=>{
+  const s=sales.find(x=>x.id===edId);if(!s)return;
+  const p=parseFloat($("edp").value),co=parseFloat($("edco").value),t=new Date($("edt").value).getTime();
+  if(!(p>=0)||!(co>=0)){$("ederr").textContent="Enter valid prices.";return}
+  if(!t){$("ederr").textContent="Enter a valid date and time.";return}
+  s.price=p;s.cost=co;s.ts=t;sales.sort((a,b)=>b.ts-a.ts);W("sales",s);render();$("ed").close();
+};
+$("sdc").onclick=()=>$("sd").close();
+$("sdok").onclick=()=>{
+  const it=items.find(i=>i.id===sellId);if(!it)return;
+  if($("sdp").value.trim()===""){$("sderr").textContent="Enter the sold price.";return}
+  const price=Math.max(0,parseFloat($("sdp").value)||0);
+  const im=(it.imeis||[]).length>0;
+  const n=im?1:Math.floor(parseFloat($("sn").value)||0);
+  if(n<1||n>it.qty){$("sderr").textContent="Quantity must be between 1 and "+it.qty+".";return}
+  for(let k=0;k<n;k++)sell(it,im?$("sdi").value:"",price);
+  $("sd").close();
+};
+function openSales(){
+  const v=sales.filter(s=>s.ts>=td());
+  $("slb").innerHTML=v.length?v.map(s=>`<div class="row" style="margin:6px 0"><div class="info" style="cursor:default"><div class="nm">${esc(s.name)} · ${inr(s.price)}</div><div class="sub">${new Date(s.ts).toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit"})}${s.imei?" · IMEI "+esc(s.imei):""}</div></div><button data-u="${s.id}">Undo</button></div>`).join(""):'<div class="empty">No sales today.</div>';
+  if(!$("sl").open)$("sl").showModal();
+}
+$("slc").onclick=()=>$("sl").close();
+$("slb").onclick=e=>{const b=e.target.closest("[data-u]");if(!b)return;
+  const s=sales.find(x=>x.id===b.dataset.u);if(!s)return;
+  const it=items.find(i=>i.id===s.iid);
+  if(it){it.qty++;if(s.imei)(it.imeis=it.imeis||[]).push(s.imei);W("items",it)}
+  sales=sales.filter(x=>x!==s);D("sales",s.id);render();openSales()};
+let scn=null,scCb=null,scAuto=false,lastT="",lastTs=0,scKind="imei";
+const IOS=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1);
+const beep=ok=>{try{const a=beep.c||(beep.c=new(window.AudioContext||window.webkitAudioContext)());if(a.state==="suspended")a.resume();const o=a.createOscillator(),g=a.createGain();o.frequency.value=ok?1100:280;g.gain.value=.25;o.connect(g);g.connect(a.destination);o.start();o.stop(a.currentTime+(ok?.15:.3))}catch(e){}};
+const HINT=/iPad|iPhone|iPod/.test(navigator.userAgent)?"Put only the IMEI 1 barcode (the top one) inside the box. IMEI 2 is ignored.":"Point the camera at the IMEI 1 barcode only. Keep the IMEI 2 barcode out of view.";
+function toast(t){
+  let e=$("toast");
+  if(!e){e=document.createElement("div");e.id="toast";e.setAttribute("popover","manual");e.style.cssText="position:fixed;inset:auto auto 90px 50%;transform:translateX(-50%);margin:0;border:0;background:#12202e;color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;max-width:90vw;text-align:center";document.body.appendChild(e)}
+  e.textContent=t;
+  try{if(e.hidePopover)e.hidePopover();if(e.showPopover)e.showPopover()}catch(x){}
+  clearTimeout(toast.t);toast.t=setTimeout(()=>{try{e.hidePopover()}catch(x){}},2600);
+}
+function scanned(txt){
+  if(!$("sc").open)return;
+  const t=String(txt).trim();
+  if(t===lastT&&Date.now()-lastTs<2500)return;
+  lastT=t;lastTs=Date.now();
+  const bad=m=>{beep(false);$("scm").textContent=m};
+  if(scKind==="imei"){if(!/^\d{15,16}$/.test(t))return bad("Not an IMEI: "+t)}
+  else{
+    if(/^\d{15,16}$/.test(t))return bad("That looks like an IMEI, not an EAN / barcode: "+t);
+    if(!/^[A-Za-z0-9 ._,\/-]{3,40}$/.test(t))return bad("Not an EAN / barcode: "+t);
+  }
+  const m=scCb(t);$("scm").textContent=m;
+  if(m.startsWith("✔")){beep(true);try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}toast(m);closeScan()}else beep(false);
+}
+let scStream=null,scTimer=null;
+async function stopScan(){
+  clearInterval(scTimer);scTimer=null;
+  if(scStream){try{scStream.getTracks().forEach(t=>t.stop())}catch(e){}scStream=null;$("scv").innerHTML=""}
+  try{if(scn){await scn.stop();scn.clear()}}catch(e){}
+  scn=null;
+}
+async function closeScan(){await stopScan();$("sc").close()}
+const IMEI_RX=/^\d{15,16}$/;
+const barY=o=>o.boundingBox?o.boundingBox.y+o.boundingBox.height/2:(o.cornerPoints&&o.cornerPoints.length?o.cornerPoints.reduce((a,p)=>a+p.y,0)/o.cornerPoints.length:0);
+function pickCode(r,vh){
+  let c=r.filter(o=>{const t=String(o.rawValue).trim();return scKind==="imei"?IMEI_RX.test(t):!IMEI_RX.test(t)});
+  if(vh)c=c.filter(o=>Math.abs(barY(o)-vh/2)<=vh*0.3);
+  c.sort((a,b)=>barY(a)-barY(b));
+  return c.length?String(c[0].rawValue):null;
+}
+async function startWasmScan(){
+  const wasmOK=!!(window.BarcodeDetectionAPI&&window.BarcodeDetectionAPI.BarcodeDetector);
+  const Det=wasmOK?window.BarcodeDetectionAPI.BarcodeDetector:window.BarcodeDetector;
+  const engine=wasmOK?"wasm":"native";
+  const fm=["code_128","code_39","code_93","ean_13","ean_8","itf","codabar"];
+  let det;try{det=new Det({formats:fm})}catch(e){det=new Det()}
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  const wrap=document.createElement("div");
+  wrap.style.cssText="position:relative;overflow:hidden;border-radius:8px";
+  const v=document.createElement("video");
+  v.setAttribute("playsinline","");v.muted=true;v.srcObject=stream;v.style.cssText="width:100%;display:block";
+  const box=document.createElement("div");
+  box.style.cssText="position:absolute;left:4%;right:4%;top:20%;height:60%;border:2px solid #fff;border-radius:8px;box-shadow:0 0 0 9999px rgba(0,0,0,.35);pointer-events:none";
+  wrap.appendChild(v);wrap.appendChild(box);
+  $("scv").innerHTML="";$("scv").appendChild(wrap);
+  scStream=stream;
+  await v.play();
+  let busy=false,errs=0,frames=0;
+  scTimer=setInterval(async()=>{
+    if(busy||v.readyState<2)return;
+    busy=true;
+    try{
+      const r=await det.detect(v);
+      errs=0;frames++;
+      if(r&&r.length){
+        const t=pickCode(r,v.videoHeight);
+        if(t)scanned(t);
+        else if(!lastT)$("scm").textContent="Seeing: "+r.slice(0,3).map(o=>String(o.rawValue).slice(0,24)).join(" | ")+" — keep the IMEI 1 barcode (15 digits) inside the box.";
+      }else if(frames===25&&!lastT)$("scm").textContent=HINT+" (camera is running, reader: "+engine+")";
+    }catch(e){
+      errs++;
+      if(errs>=5){clearInterval(scTimer);scTimer=null;stopScan().then(()=>legacyScan())}
+    }
+    busy=false;
+  },200);
+}
+async function legacyScan(){
+  if(typeof Html5Qrcode==="undefined"){$("scm").textContent="Scanner failed to load. Type the number instead.";return}
+  try{
+    const F=Html5QrcodeSupportedFormats;
+    scn=new Html5Qrcode("scv",{formatsToSupport:IOS?[F.CODE_128,F.CODE_39,F.CODE_93]:[F.CODE_128,F.CODE_39,F.CODE_93,F.EAN_13,F.EAN_8,F.ITF,F.CODABAR],verbose:false,experimentalFeatures:{useBarCodeDetectorIfSupported:true}});
+    const cfg=IOS?{fps:10,qrbox:(w,h)=>({width:Math.floor(w*0.9),height:Math.floor(Math.min(w,h)*0.4)})}:{fps:15,videoConstraints:{facingMode:"environment",width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:"continuous"}]}};
+    await scn.start({facingMode:"environment"},cfg,scanned,()=>{});
+    $("scv").onclick=()=>{try{scn&&scn.applyVideoConstraints({advanced:[{focusMode:"continuous"}]})}catch(x){}};
+    clearTimeout(openScan.t);
+    openScan.t=setTimeout(()=>{if($("sc").open&&scn&&!lastT)$("scm").textContent="Not reading? Hold the phone about 10–15 cm away, steady and well lit, or tap “Use photo”."},12000);
+  }catch(e){scn=null;$("scm").textContent="Could not open the camera. Tap “Use photo” and take a clear picture of the barcode."+(IOS?" Also check that camera access is allowed for this site in iPhone Settings.":"")}
+}
+async function openScan(cb,auto,kind){
+  scCb=cb;scAuto=!!auto;scKind=kind||"imei";lastT="";
+  try{beep.c=beep.c||new(window.AudioContext||window.webkitAudioContext)();beep.c.resume()}catch(e){}
+  $("sct").textContent=scKind==="serial"?"Scan EAN / product barcode":"Scan IMEI barcode";
+  $("scm").textContent=(scKind==="serial"?"Hold the product barcode (EAN) in front of the camera.":HINT)+(IOS?" iPhone tip: you can also tap and hold inside the number box and choose “Scan Text”.":"");
+  $("sc").showModal();
+  if(IOS&&window.BarcodeDetectionAPI){
+    try{
+      await startWasmScan();
+      clearTimeout(openScan.t);
+      openScan.t=setTimeout(()=>{if($("sc").open&&scStream&&!lastT)$("scm").textContent="Not reading? Keep only the IMEI 1 barcode inside the box, hold the phone about 10–15 cm away, steady and well lit, or tap “Use photo”."},12000);
+      return;
+    }catch(e){await stopScan()}
+  }
+  await legacyScan();
+}
+$("scx").onclick=closeScan;
+$("sc").addEventListener("cancel",e=>{e.preventDefault();closeScan()});
+$("scp").onclick=()=>$("scf").click();
+async function shrink(file,max){
+  const url=URL.createObjectURL(file);
+  try{
+    const img=await new Promise((ok,no)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=no;i.src=url});
+    const s=Math.min(1,max/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement("canvas");c.width=Math.round(img.naturalWidth*s);c.height=Math.round(img.naturalHeight*s);
+    c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    const b=await new Promise(ok=>c.toBlob(ok,"image/jpeg",0.92));
+    return new File([b],"scan.jpg",{type:"image/jpeg"});
+  }finally{URL.revokeObjectURL(url)}
+}
+$("scf").onchange=async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  $("scm").textContent="Reading the photo…";
+  await stopScan();
+  for(const m of [0,2000,1200]){
+    try{
+      const file=m?await shrink(f,m):f;
+      if(window.BarcodeDetectionAPI){
+        try{
+          const det=new window.BarcodeDetectionAPI.BarcodeDetector();
+          const r=await det.detect(await createImageBitmap(file));
+          const pc=pickCode(r||[],0);if(pc){scanned(pc);return}
+        }catch(x){}
+      }
+      const hh=new Html5Qrcode("scv");
+      const r2=await hh.scanFile(file,false);
+      try{hh.clear()}catch(x){}
+      scanned(r2);return;
+    }catch(x){}
+  }
+  beep(false);$("scm").textContent="Could not read the barcode. Take another picture, closer and in focus, with the barcode filling most of the photo.";
+};
+$("fscan").onclick=()=>openScan(t=>{
+  const a=$("fim").value.split(/[\s,]+/).filter(Boolean);
+  if(a.includes(t))return"Already added: "+t;
+  a.push(t);$("fim").value=a.join("\n");renderSug();const sg=editId?null:sugList()[0];return"✔ Added: "+t+" (total "+a.length+")"+(sg?" · Matches existing item: "+sg.i.name:"");
+});
+$("sscan").onclick=()=>openScan(t=>{
+  const o=[...$("sdi").options].find(x=>x.value===t);
+  if(!o)return"This IMEI is not in stock: "+t;
+  $("sdi").value=t;return"✔ Selected: "+t;
+},true);
+const PK="shoppin",PS="shoppinskip";
+const getPin=()=>{try{return JSON.parse(localStorage.getItem(PK)||"null")}catch(e){return null}};
+async function hp(pin,salt){
+  const s=salt+":"+pin;
+  if(!(window.crypto&&crypto.subtle))return btoa(s);
+  const h=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(s));
+  return [...new Uint8Array(h)].map(x=>x.toString(16).padStart(2,"0")).join("");
+}
+let lmode="enter",ltmp="",lfails=0,away=0;
+function lockUi(m,msg){
+  lmode=m;
+  $("lkt").textContent={enter:"Enter PIN",new:"Create a 4-digit PIN",confirm:"Confirm PIN"}[m];
+  $("lkm").textContent=msg||"";$("lkp").value="";
+  $("lks").hidden=m==="enter";$("lks").textContent=getPin()?"Cancel":"Not now";
+}
+function showLock(m,msg){
+  document.querySelectorAll("dialog[open]").forEach(d=>{if(d!==$("lk"))d.close()});
+  stopScan();lockUi(m,msg);
+  if(!$("lk").open)$("lk").showModal();
+  setTimeout(()=>$("lkp").focus(),60);
+}
+$("lk").addEventListener("cancel",e=>{if(lmode==="enter")e.preventDefault()});
+$("lks").onclick=()=>{if(!getPin()){try{localStorage.setItem(PS,"1")}catch(e){}}$("lk").close()};
+$("lkp").oninput=async()=>{
+  const v=$("lkp").value.replace(/\D/g,"").slice(0,4);$("lkp").value=v;
+  if(v.length<4)return;
+  if(lmode==="enter"){
+    const p=getPin();
+    if(p&&await hp(v,p.s)===p.h){lfails=0;$("lk").close()}
+    else{
+      lfails++;$("lkp").value="";
+      if(lfails>=5){$("lkm").textContent="Too many tries. Wait 30 seconds.";$("lkp").disabled=true;
+        setTimeout(()=>{$("lkp").disabled=false;lfails=0;$("lkm").textContent="";$("lkp").focus()},30000)}
+      else $("lkm").textContent="Wrong PIN. Try again.";
+    }
+  }else if(lmode==="new"){ltmp=v;lockUi("confirm");setTimeout(()=>$("lkp").focus(),60)}
+  else if(v===ltmp){
+    const s=Math.random().toString(36).slice(2);
+    try{localStorage.setItem(PK,JSON.stringify({s,h:await hp(v,s)}))}catch(e){}
+    $("lk").close();$("bkm").textContent="PIN saved on this phone.";
+  }else lockUi("new","PINs did not match. Try again.");
+};
+$("plock").onclick=()=>showLock(getPin()?"enter":"new");
+$("pchg").onclick=()=>showLock("new");
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden)away=Date.now();
+  else if(getPin()&&away&&Date.now()-away>120000)showLock("enter");
+});
+assignCodes();render();
+if(getPin())showLock("enter");
+else{let sk=null;try{sk=localStorage.getItem(PS)}catch(e){}if(!sk)showLock("new")}
+(()=>{
+  $("bk").hidden=false;
+  const csv=rows=>"\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n");
+  const tx=v=>v?"\t"+v:"";
+  const save=(name,text,type)=>{
+    const a=document.createElement("a");
+    a.href=URL.createObjectURL(new Blob([text],{type}));
+    a.download=name;document.body.appendChild(a);a.click();a.remove();
+    setTimeout(()=>URL.revokeObjectURL(a.href),5000);
+  };
+  const day=()=>new Date().toISOString().slice(0,10);
+  const markBackup=()=>{try{localStorage.setItem("shopbackupts",String(Date.now()))}catch(e){}};
+  const go=(fn,rows)=>{try{save(fn+"-"+day()+".csv",csv(rows),"text/csv;charset=utf-8");$("bkm").textContent="File saved to Downloads."}catch(e){$("bkm").textContent="Download failed."}};
+      $("bks").onclick=()=>go("stock",[["Code","Name","Brand","Category","Cost price","Selling price","Quantity","IMEI","EAN / Barcode"],...items.map(i=>[i.code,i.name,i.brand,i.cat,i.cost,i.price,i.qty,(i.imeis||[]).map(tx).join(" "),i.model||""])]);
+      $("bkv").onclick=async()=>{$("bkm").textContent="Preparing file…";await loadAll();go("sales",[["Date","Time","Code","Name","Sold price","Cost price","Profit","IMEI"],...sales.map(s=>{const d=new Date(s.ts);return[d.toLocaleDateString("en-IN"),d.toLocaleTimeString("en-IN"),s.code||"",s.name,s.price,s.cost,s.price-s.cost,tx(s.imei)]})])};
+      $("bkb").onclick=async()=>{$("bkm").textContent="Preparing file…";await loadAllB();go("purchases",[["Date","Time","Code","Name","Quantity","Cost each","Total cost","IMEI","Serial","Vendor"],...buys.map(b=>{const d=new Date(b.ts);return[d.toLocaleDateString("en-IN"),d.toLocaleTimeString("en-IN"),b.code||"",b.name,b.qty,b.cost,b.qty*b.cost,(b.imeis||[]).map(tx).join(" "),(b.serials||[]).map(tx).join(" "),b.vendor||""]})])};
+  $("bkj").onclick=async()=>{await loadAll();await loadAllB();try{save("shop-inventory-backup-"+day()+".json",JSON.stringify({v:1,items,sales,buys}),"application/json");markBackup();$("bkm").textContent="Backup saved to Downloads."}catch(e){$("bkm").textContent="Backup failed."}};
+  $("bkr").onclick=()=>$("bkf").click();
+  $("bkc").onclick=async()=>{
+    await loadAll();await loadAllB();
+    const name="shop-inventory-backup-"+day()+".json",text=JSON.stringify({v:1,items,sales,buys});
+    try{
+      const f=new File([text],name,{type:"application/json"});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){
+        await navigator.share({files:[f],title:"Shop Inventory backup"});
+        markBackup();$("bkm").textContent="Backup shared. If you chose Google Drive, it is now in your cloud.";
+      }else{save(name,text,"application/json");markBackup();$("bkm").textContent="Sharing is not available here, so the backup was saved to Downloads. Upload it to Google Drive from there."}
+    }catch(e){if(e&&e.name==="AbortError")return;$("bkm").textContent="Could not share the backup."}
+  };
+  $("bkf").onchange=async e=>{
+    const f=e.target.files[0];e.target.value="";if(!f)return;
+    try{const d=JSON.parse(await f.text());if(!Array.isArray(d.items))throw 0;
+      items=d.items.map(fixCat);sales=d.sales||[];buys=d.buys||[];persist();if(db){items.forEach(i=>W("items",i));sales.forEach(s=>W("sales",s));buys.forEach(b=>W("purchases",b))}render();$("bkm").textContent="Backup restored. This replaced the data on this phone."}
+    catch(x){$("bkm").textContent="Could not read that backup file."}
+  };
+  sy("Saved on this phone only");
+  let lb=0;try{lb=parseInt(localStorage.getItem("shopbackupts")||"0")}catch(e){}
+  const days=lb?Math.floor((Date.now()-lb)/864e5):null;
+  if(items.length&&(days===null||days>=7))$("bkm").textContent=days===null?"⚠ No backup yet. Tap “Save backup to Google Drive / share”.":"⚠ Last backup was "+days+" days ago. Tap “Save backup to Google Drive / share”.";
+})();
+function startCloud(fdb,email){
+  db=fdb;sy("Cloud sync on · "+email);
+  let mig=false;
+  db.collection("items").onSnapshot(s=>{
+    if(!s.metadata.fromCache&&s.empty&&loc.length&&!mig){mig=true;loc.forEach(i=>W("items",i));locS.forEach(x=>W("sales",x));locB.forEach(x=>W("purchases",x));return}
+    items=s.docs.map(d=>fixCat({...d.data(),id:d.id}));assignCodes();render()},()=>sy("Could not load data"));
+  db.collection("sales").where("ts",">=",Date.now()-35*864e5).orderBy("ts","desc").limit(1000).onSnapshot(s=>{win=s.docs.map(d=>({...d.data(),id:d.id}));mergeSales();render()},()=>sy("Could not load sales"));
+  db.collection("purchases").where("ts",">=",Date.now()-35*864e5).orderBy("ts","desc").limit(1000).onSnapshot(s=>{bwin=s.docs.map(d=>({...d.data(),id:d.id}));mergeBuys();render()},()=>sy("Could not load purchases"));
+}
+function makeSupaDb(sb){
+  const QK="shopq";
+  let queue=[];try{queue=JSON.parse(localStorage.getItem(QK)||"[]")}catch(e){}
+  const saveQ=()=>{try{localStorage.setItem(QK,JSON.stringify(queue))}catch(e){}};
+  const isNet=e=>!e||!e.code||/fetch|network/i.test(String(e.message||e));
+  const listeners=new Set();
+  let flushing=false;
+  async function send(op){
+    if(op.t==="set"){const r=await sb.from(op.n).upsert({id:op.id,ts:Number(op.o.ts)||0,data:op.o});if(r.error)throw r.error}
+    else{const r=await sb.from(op.n).delete().eq("id",op.id);if(r.error)throw r.error}
+  }
+  async function flush(){
+    if(flushing||!queue.length)return;
+    flushing=true;let changed=false;
+    try{
+      while(queue.length){
+        try{await send(queue[0]);queue.shift();saveQ();changed=true}
+        catch(e){
+          if(isNet(e)){sy("Offline – changes will be saved when the internet returns");break}
+          queue.shift();saveQ();changed=true;sy("Could not save – permission denied");
+        }
+      }
+    }finally{flushing=false}
+    if(changed)listeners.forEach(f=>f());
+  }
+  const passer=f=>ts=>f.every(([k,op,v])=>op===">="?ts>=v:op==="<"?ts<v:op===">"?ts>v:op==="<="?ts<=v:ts===v);
+  class Q{
+    constructor(n){this.n=n;this.f=[];this.o=null;this.l=null}
+    clone(){const q=new Q(this.n);q.f=this.f.slice();q.o=this.o;q.l=this.l;return q}
+    where(f,op,v){const q=this.clone();q.f.push([f,op,v]);return q}
+    orderBy(f,dir){const q=this.clone();q.o=dir||"asc";return q}
+    limit(n){const q=this.clone();q.l=n;return q}
+    doc(id){
+      const n=this.n;
+      return{
+        set:async obj=>{queue=queue.filter(x=>!(x.n===n&&x.id===id));queue.push({t:"set",n,id,o:obj});saveQ();await flush()},
+        delete:async()=>{queue=queue.filter(x=>!(x.n===n&&x.id===id));queue.push({t:"del",n,id});saveQ();await flush()}
+      };
+    }
+    build(){
+      let q=sb.from(this.n).select("id,ts,data");
+      for(const [k,op,v] of this.f){q=op===">="?q.gte("ts",v):op==="<"?q.lt("ts",v):op===">"?q.gt("ts",v):op==="<="?q.lte("ts",v):q.eq("ts",v)}
+      return this.o?q.order("ts",{ascending:this.o!=="desc"}):q.order("id");
+    }
+    async get(){
+      let rows=[];
+      if(this.l){const r=await this.build().limit(this.l);if(r.error)throw r.error;rows=r.data||[]}
+      else{
+        for(let from=0;;from+=1000){
+          const r=await this.build().range(from,from+999);if(r.error)throw r.error;
+          rows=rows.concat(r.data||[]);if(!r.data||r.data.length<1000)break;
+        }
+      }
+      const pass=passer(this.f),m=new Map(rows.map(r=>[r.id,r]));
+      queue.filter(x=>x.n===this.n).forEach(x=>{
+        if(x.t==="del")m.delete(x.id);
+        else{const ts=Number(x.o.ts)||0;if(pass(ts))m.set(x.id,{id:x.id,ts,data:x.o});else m.delete(x.id)}
+      });
+      rows=[...m.values()];
+      if(this.o)rows.sort((a,b)=>this.o==="desc"?b.ts-a.ts:a.ts-b.ts);
+      if(this.l)rows=rows.slice(0,this.l);
+      return{docs:rows.map(r=>({id:r.id,data:()=>r.data})),empty:rows.length===0,metadata:{fromCache:false}};
+    }
+    onSnapshot(next,err){
+      let stop=false,t=null;
+      const run=async()=>{try{const s=await this.get();if(!stop)next(s)}catch(e){if(err)err(e)}};
+      run();listeners.add(run);
+      const ch=sb.channel("rt-"+this.n+"-"+Math.random().toString(36).slice(2))
+        .on("postgres_changes",{event:"*",schema:"public",table:this.n},()=>{clearTimeout(t);t=setTimeout(run,250)})
+        .subscribe();
+      const poll=setInterval(run,60000);
+      return()=>{stop=true;listeners.delete(run);clearInterval(poll);try{sb.removeChannel(ch)}catch(e){}};
+    }
+  }
+  setInterval(flush,15000);
+  addEventListener("online",flush);
+  flush();
+  return{collection:n=>new Q(n)};
+}
+(function(){
+  const cfg=window.SUPABASE_CONFIG,li=$("li");
+  if(!window.supabase||!cfg||!cfg.key||String(cfg.key).startsWith("PASTE"))return;
+  let sb;
+  try{sb=window.supabase.createClient(cfg.url,cfg.key,{auth:{persistSession:true,autoRefreshToken:true}})}
+  catch(e){sy("Cloud setup error");return}
+  const adapter=makeSupaDb(sb);
+  $("sgo").hidden=false;
+  $("sgo").onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.reload()};
+  li.addEventListener("cancel",e=>e.preventDefault());
+  const doLogin=async()=>{
+    $("lie").textContent="";
+    try{
+      const r=await sb.auth.signInWithPassword({email:$("lim").value.trim(),password:$("lip").value});
+      if(r.error)$("lie").textContent=/fetch|network/i.test(r.error.message||"")?"No internet connection.":"Wrong email or password.";
+    }catch(e){$("lie").textContent="No internet connection."}
+  };
+  $("lib").onclick=doLogin;
+  $("lip").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin()});
+  const onSession=s=>{
+    if(s&&s.user){if(li.open)li.close();if(!db)startCloud(adapter,s.user.email||"")}
+    else if(!li.open)li.showModal();
+  };
+  sb.auth.getSession().then(r=>onSession(r.data&&r.data.session)).catch(()=>{if(!li.open)li.showModal()});
+  sb.auth.onAuthStateChange((ev,s)=>onSession(s));
+})();
+if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+</script>
+</body>
+</html>
