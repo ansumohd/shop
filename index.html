@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Shop Inventory</title>
+<title>Falcon Mobiles</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0b5fd6">
 <link rel="icon" href="icon-192.png">
@@ -49,8 +49,8 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 .acts{display:flex;gap:8px;margin-top:16px}.acts .sp{flex:1}
 .del{color:var(--bad)}
 #tabs button{flex:1;padding:8px 4px;font-size:14px;white-space:nowrap}
-#fabs{position:fixed;left:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:10px;z-index:5}
-#fabs button{padding:13px 20px;border-radius:30px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+#fabs{position:fixed;left:16px;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;justify-content:space-between;gap:10px;z-index:5;pointer-events:none}
+#fabs button{padding:13px 20px;border-radius:30px;box-shadow:0 4px 14px rgba(0,0,0,.25);pointer-events:auto}
 #lk{text-align:center;max-width:340px}
 #lk::backdrop{background:#eef2f6}
 @media (prefers-color-scheme:dark){#lk::backdrop{background:#0e1620}}
@@ -82,7 +82,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 </head>
 <body>
 <main>
-<h1>📱 Shop Inventory</h1>
+<h1>📱 Falcon Mobiles</h1>
 <div class="sub" id="sync" style="margin-bottom:12px"></div>
 <div class="stats">
 <div class="stat"><b id="sQty">0</b><span>Total items</span></div>
@@ -146,6 +146,10 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 </div>
 </dialog>
 <dialog id="sd"><h2 style="margin:0 0 8px;font-size:18px">Sell</h2>
+<label for="cq" style="margin-top:0">Find customer by phone</label>
+<input id="cq" type="search" inputmode="tel" placeholder="Type the customer's phone number" autocomplete="off">
+<div id="cr"></div>
+<div class="sub" style="margin-top:14px;font-weight:700;color:var(--acc)">Product</div>
 <input id="sq" type="search" placeholder="Type product name, brand or code" aria-label="Search product" autocomplete="off">
 <div id="sr" style="margin-top:8px;max-height:36vh;overflow:auto"></div>
 <div id="sf" hidden>
@@ -156,6 +160,9 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div class="g2"><div id="sqw"><label for="sn">Quantity</label><input id="sn" type="number" min="1" value="1" inputmode="numeric"></div>
 <div><label for="sdp">Sold price each (KWD)</label><input id="sdp" type="number" min="0" inputmode="decimal"></div></div>
 </div>
+<div class="sub" style="margin-top:14px;font-weight:700;color:var(--acc)">Customer (optional)</div>
+<div class="g2"><div><label for="cn" style="margin-top:4px">Customer name</label><input id="cn" autocomplete="off"></div>
+<div><label for="cp" style="margin-top:4px">Customer phone</label><input id="cp" type="tel" inputmode="tel" autocomplete="off"></div></div>
 <div id="sderr" class="sub" style="color:var(--bad);margin-top:8px"></div>
 <div class="acts"><span class="sp"></span><button id="sdc">Cancel</button><button id="sdok" class="p" disabled>Record sale</button></div></dialog>
 <dialog id="sl"><h2 style="margin:0 0 6px;font-size:18px">Today’s sales</h2><div id="slb"></div>
@@ -179,6 +186,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <label for="edp">Sold price (KWD)</label><input id="edp" type="number" min="0" inputmode="decimal">
 <label for="edco">Cost price (KWD)</label><input id="edco" type="number" min="0" inputmode="decimal">
 <label for="edt">Date and time</label><input id="edt" type="datetime-local">
+<div class="g2"><div><label for="edcn">Customer name</label><input id="edcn"></div><div><label for="edcp">Customer phone</label><input id="edcp" type="tel" inputmode="tel"></div></div>
 <div id="ederr" class="sub" style="color:var(--bad);margin-top:8px"></div>
 <div class="acts"><span class="sp"></span><button id="edc">Cancel</button><button id="edok" class="p">Save</button></div></dialog>
 <dialog id="li"><h2 style="margin:0 0 4px;font-size:18px">Sign in</h2><div class="sub">Use the email and password given by the shop owner.</div>
@@ -284,12 +292,12 @@ $("del").onclick=()=>{
   if(!delArmed){delArmed=true;$("del").textContent="Sure? Tap again";return}
   items=items.filter(i=>i.id!==editId);D("items",editId);render();$("dlg").close();
 };
-function sell(it,imei,price){
-  const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),iid:it.id,code:it.code,name:it.name,price,cost:(imei&&it.icost&&it.icost[imei]!=null?it.icost[imei]:it.cost),imei:imei||"",ts:Date.now()};
+function sell(it,imei,price,cn,cp){
+  const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),iid:it.id,code:it.code,name:it.name,price,cost:(imei&&it.icost&&it.icost[imei]!=null?it.icost[imei]:it.cost),imei:imei||"",cname:cn||"",cphone:cp||"",ts:Date.now()};
   it.qty=Math.max(0,it.qty-1);if(imei)it.imeis=it.imeis.filter(x=>x!==imei);
   sales.unshift(s);W("items",it);W("sales",s);render();
 }
-function openSellDlg(it){$("sq").value="";pickNone();renderSR();$("sd").showModal();if(it)pick(it);else setTimeout(()=>$("sq").focus(),60)}
+function openSellDlg(it){$("cq").value="";$("cr").innerHTML="";$("cn").value="";$("cp").value="";$("sq").value="";pickNone();renderSR();$("sd").showModal();if(it)pick(it);else setTimeout(()=>$("sq").focus(),60)}
 function renderSR(){
   const q=$("sq").value.trim().toLowerCase();
   const v=items.filter(i=>i.qty>0&&(!q||(i.name+" "+i.brand+" "+(i.code||"")+" "+(i.model||"")+" "+(i.imeis||[]).join(" ")).toLowerCase().includes(q))).sort((a,b)=>a.name.localeCompare(b.name)).slice(0,20);
@@ -410,7 +418,7 @@ async function lookup(code){
     ["Purchase date",b?fmtDT(b.ts):"Not recorded"],["Purchase price",cost!=null?inr(cost):"Not recorded"]];
   if(b&&b.vendor)rows.push(["Vendor",esc(b.vendor)]);
   if(it){if(it.price)rows.push(["Selling price",inr(it.price)]);rows.push(["Quantity in stock",String(it.qty)])}
-  if(!it&&sale){rows.push(["Sold on",fmtDT(sale.ts)],["Sold price",inr(sale.price)],["Profit",inr(sale.price-sale.cost)])}
+  if(!it&&sale){rows.push(["Sold on",fmtDT(sale.ts)],["Sold price",inr(sale.price)],["Profit",inr(sale.price-sale.cost)]);if(sale.cname||sale.cphone)rows.push(["Customer",esc((sale.cname||"")+(sale.cphone?" · "+sale.cphone:""))])}
   $("fdr").innerHTML=rows.map(r=>`<div class="sub" style="display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)"><span>${r[0]}</span><b style="color:var(--ink);text-align:right">${r[1]}</b></div>`).join("");
 }
 $("tbf").onclick=()=>{$("fdq").value="";$("fdr").innerHTML="";$("fd").showModal()};
@@ -479,7 +487,7 @@ function vendorNames(){
   return [...s].sort();
 }
 function fillVendors(){$("vlist").innerHTML=vendorNames().map(n=>`<option value="${esc(n)}">`).join("")}
-$("ver").textContent="App version 22 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
+$("ver").textContent="App version 23 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
 function imeiWarn(id,w){
   const b=$(id).value.split(/[\s,]+/).filter(Boolean).filter(x=>!/^\d{15,16}$/.test(x));
   $(w).textContent=b.length?"Not a valid IMEI (15–16 digits): "+b.slice(0,3).join(", ")+(b.length>3?" …":""):"";
@@ -575,6 +583,34 @@ function setupCells(taId,taken){
 }
 setupCells("fim",v=>items.find(i=>i.id!==editId&&(i.imeis||[]).includes(v)));
 setupCells("rim2",v=>items.find(i=>(i.imeis||[]).includes(v)));
+function customerList(q){
+  const dq=q.replace(/\D/g,""),lq=q.trim().toLowerCase();
+  const m=new Map();
+  sales.slice().sort((a,b)=>b.ts-a.ts).forEach(s=>{
+    const ph=(s.cphone||"").trim();if(!ph)return;
+    const c=m.get(ph);
+    if(!c)m.set(ph,{phone:ph,name:s.cname||"",last:s.name,ts:s.ts});
+    else if(!c.name&&s.cname)c.name=s.cname;
+  });
+  return [...m.values()].filter(c=>(dq.length>=2&&c.phone.replace(/\D/g,"").includes(dq))||(lq.length>=2&&c.name.toLowerCase().includes(lq))).slice(0,5);
+}
+function renderCust(){
+  const q=$("cq").value.trim();
+  if(q.length<2){$("cr").innerHTML="";return}
+  const l=customerList(q);
+  $("cr").innerHTML=l.length?l.map(c=>`<div class="row" style="margin:6px 0;padding:8px 10px"><div class="info" data-cu="${esc(c.phone)}"><div class="nm">${esc(c.name||"(no name)")}</div><div class="sub">${esc(c.phone)} · last bought ${esc(c.last)}</div></div><button class="p" data-cu="${esc(c.phone)}">Use</button></div>`).join(""):'<div class="sub" style="margin:6px 0">No saved customer found. Enter the name and phone below to save a new one.</div>';
+}
+function useCust(ph){
+  const c=customerList(ph).find(x=>x.phone===ph)||{phone:ph,name:""};
+  $("cn").value=c.name||"";$("cp").value=c.phone;$("cq").value=c.phone;$("cr").innerHTML="";
+}
+$("cq").addEventListener("focus",()=>{loadAll()});
+$("cq").addEventListener("input",renderCust);
+$("cq").addEventListener("keydown",e=>{
+  if(e.key!=="Enter")return;e.preventDefault();
+  const l=customerList($("cq").value.trim());if(l.length===1)useCust(l[0].phone);
+});
+$("cr").onclick=e=>{const t=e.target.closest("[data-cu]");if(t)useCust(t.dataset.cu)};
 let win=[],older=[],allLoaded=false;
 const mergeSales=()=>{const ids=new Set(win.map(s=>s.id));sales=win.concat(older.filter(s=>!ids.has(s.id)))};
 async function loadAll(){
@@ -603,7 +639,7 @@ function setView(v){
 function periodStart(p){const d=new Date();d.setHours(0,0,0,0);if(p==="today")return d.getTime();if(p==="week")return d.getTime()-6*864e5;if(p==="month"){d.setDate(1);return d.getTime()}return 0}
 function renderSales(){
   const q=$("vq").value.trim().toLowerCase(),from=periodStart($("vp").value);
-  const v=sales.filter(s=>s.ts>=from&&(!q||(s.name+" "+(s.code||"")+" "+(s.imei||"")).toLowerCase().includes(q)));
+  const v=sales.filter(s=>s.ts>=from&&(!q||(s.name+" "+(s.code||"")+" "+(s.imei||"")+" "+(s.cname||"")+" "+(s.cphone||"")).toLowerCase().includes(q)));
   const rev=v.reduce((a,s)=>a+s.price,0),pr=v.reduce((a,s)=>a+s.price-s.cost,0);
   $("vt").textContent=v.length+" sold · Revenue "+inr(rev)+" · Profit "+inr(pr);
   if(vmode==="sum"){
@@ -612,7 +648,7 @@ function renderSales(){
     const a=Object.values(m).sort((x,y)=>y.n-x.n);
     $("vl").innerHTML=a.length?a.map(o=>`<div class="row" data-g="${esc(String(o.code||o.name))}" style="cursor:pointer"><div class="info"><div class="nm">${esc(o.name)}</div><div class="sub">#${o.code||""} · Sold ${o.n} · Revenue ${inr(o.rev)} · Profit ${inr(o.pr)}</div></div><div class="qty"><output>${o.n}</output></div></div>`).join(""):'<div class="empty">No sales in this period.</div>';
   }else{
-    $("vl").innerHTML=v.length?v.map(s=>{const d=new Date(s.ts);return `<div class="row"><div class="info" data-ed="${s.id}"><div class="nm">${esc(s.name)} · ${inr(s.price)}</div><div class="sub">${d.toLocaleDateString("en-GB")} ${d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}${s.code?" · #"+s.code:""}${s.imei?" · IMEI "+esc(s.imei):""}</div></div><div style="display:flex;gap:6px"><button data-ed="${s.id}">Edit</button><button data-u="${s.id}">Undo</button></div></div>`}).join(""):'<div class="empty">No sales in this period.</div>';
+    $("vl").innerHTML=v.length?v.map(s=>{const d=new Date(s.ts);return `<div class="row"><div class="info" data-ed="${s.id}"><div class="nm">${esc(s.name)} · ${inr(s.price)}</div><div class="sub">${d.toLocaleDateString("en-GB")} ${d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}${s.code?" · #"+s.code:""}${s.imei?" · IMEI "+esc(s.imei):""}${s.cname||s.cphone?" · Customer: "+esc((s.cname||"")+(s.cphone?" "+s.cphone:"")):""}</div></div><div style="display:flex;gap:6px"><button data-ed="${s.id}">Edit</button><button data-u="${s.id}">Undo</button></div></div>`}).join(""):'<div class="empty">No sales in this period.</div>';
   }
   $("vm1").classList.toggle("p",vmode==="sum");$("vm2").classList.toggle("p",vmode==="all");
 }
@@ -628,7 +664,7 @@ $("vl").onclick=e=>{
   if(ee){
     const s=sales.find(x=>x.id===ee.dataset.ed);if(!s)return;
     edId=s.id;$("edn").textContent=s.name+(s.code?" · #"+s.code:"")+(s.imei?" · IMEI "+s.imei:"");
-    $("edp").value=s.price;$("edco").value=s.cost;
+    $("edp").value=s.price;$("edco").value=s.cost;$("edcn").value=s.cname||"";$("edcp").value=s.cphone||"";
     $("edt").value=new Date(s.ts-new Date(s.ts).getTimezoneOffset()*60000).toISOString().slice(0,16);
     $("ederr").textContent="";$("ed").showModal();return;
   }
@@ -645,7 +681,7 @@ $("edok").onclick=()=>{
   const p=parseFloat($("edp").value),co=parseFloat($("edco").value),t=new Date($("edt").value).getTime();
   if(!(p>=0)||!(co>=0)){$("ederr").textContent="Enter valid prices.";return}
   if(!t){$("ederr").textContent="Enter a valid date and time.";return}
-  s.price=p;s.cost=co;s.ts=t;sales.sort((a,b)=>b.ts-a.ts);W("sales",s);render();$("ed").close();
+  s.price=p;s.cost=co;s.ts=t;s.cname=$("edcn").value.trim();s.cphone=$("edcp").value.trim();sales.sort((a,b)=>b.ts-a.ts);W("sales",s);render();$("ed").close();
 };
 $("sdc").onclick=()=>$("sd").close();
 $("sdok").onclick=()=>{
@@ -655,7 +691,8 @@ $("sdok").onclick=()=>{
   const im=(it.imeis||[]).length>0;
   const n=im?1:Math.floor(parseFloat($("sn").value)||0);
   if(n<1||n>it.qty){$("sderr").textContent="Quantity must be between 1 and "+it.qty+".";return}
-  for(let k=0;k<n;k++)sell(it,im?$("sdi").value:"",price);
+  const cn=$("cn").value.trim(),cp=$("cp").value.trim();
+  for(let k=0;k<n;k++)sell(it,im?$("sdi").value:"",price,cn,cp);
   $("sd").close();
 };
 function openSales(){
@@ -885,7 +922,7 @@ else{let sk=null;try{sk=localStorage.getItem(PS)}catch(e){}if(!sk)showLock("new"
   const markBackup=()=>{try{localStorage.setItem("shopbackupts",String(Date.now()))}catch(e){}};
   const go=(fn,rows)=>{try{save(fn+"-"+day()+".csv",csv(rows),"text/csv;charset=utf-8");$("bkm").textContent="File saved to Downloads."}catch(e){$("bkm").textContent="Download failed."}};
       $("bks").onclick=()=>go("stock",[["Code","Name","Brand","Category","Cost price","Selling price","Quantity","IMEI","EAN / Barcode"],...items.map(i=>[i.code,i.name,i.brand,i.cat,i.cost,i.price,i.qty,(i.imeis||[]).map(tx).join(" "),i.model||""])]);
-      $("bkv").onclick=async()=>{$("bkm").textContent="Preparing file…";await loadAll();go("sales",[["Date","Time","Code","Name","Sold price","Cost price","Profit","IMEI"],...sales.map(s=>{const d=new Date(s.ts);return[d.toLocaleDateString("en-IN"),d.toLocaleTimeString("en-IN"),s.code||"",s.name,s.price,s.cost,s.price-s.cost,tx(s.imei)]})])};
+      $("bkv").onclick=async()=>{$("bkm").textContent="Preparing file…";await loadAll();go("sales",[["Date","Time","Code","Name","Sold price","Cost price","Profit","IMEI","Customer","Customer phone"],...sales.map(s=>{const d=new Date(s.ts);return[d.toLocaleDateString("en-IN"),d.toLocaleTimeString("en-IN"),s.code||"",s.name,s.price,s.cost,s.price-s.cost,tx(s.imei),s.cname||"",tx(s.cphone)]})])};
       $("bkb").onclick=async()=>{$("bkm").textContent="Preparing file…";await loadAllB();go("purchases",[["Date","Time","Code","Name","Quantity","Cost each","Total cost","IMEI","Serial","Vendor"],...buys.map(b=>{const d=new Date(b.ts);return[d.toLocaleDateString("en-IN"),d.toLocaleTimeString("en-IN"),b.code||"",b.name,b.qty,b.cost,b.qty*b.cost,(b.imeis||[]).map(tx).join(" "),(b.serials||[]).map(tx).join(" "),b.vendor||""]})])};
   $("bkj").onclick=async()=>{await loadAll();await loadAllB();try{save("shop-inventory-backup-"+day()+".json",JSON.stringify({v:1,items,sales,buys}),"application/json");markBackup();$("bkm").textContent="Backup saved to Downloads."}catch(e){$("bkm").textContent="Backup failed."}};
   $("bkr").onclick=()=>$("bkf").click();
