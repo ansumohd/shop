@@ -55,6 +55,25 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 #lk::backdrop{background:#eef2f6}
 @media (prefers-color-scheme:dark){#lk::backdrop{background:#0e1620}}
 #lkp{font-size:30px;text-align:center;letter-spacing:.5em;padding:12px .5em 12px 1em;margin-top:10px}
+
+#fimw,#rimw{display:none}
+.cells{margin:6px 0 2px}
+.chead{display:flex;justify-content:flex-end;margin-bottom:2px}
+.cbadge{background:var(--bg);color:var(--acc);border:1px solid var(--line);font-weight:700;font-size:12px;border-radius:12px;padding:2px 10px}
+.crow{display:flex;align-items:center;gap:8px;margin-top:8px;flex-wrap:wrap}
+.cn{width:22px;height:22px;border-radius:11px;background:var(--bg);color:var(--mute);font-size:11px;display:flex;align-items:center;justify-content:center;flex:none}
+.cbox{flex:1;min-width:0;display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:8px;padding:0 10px;background:var(--card)}
+.cbox input{border:0;padding:9px 0;background:transparent;font-size:15px;letter-spacing:.5px;min-width:0;width:100%;outline:none;border-radius:0}
+.cbox:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px rgba(11,95,214,.2)}
+.crow.ok .cbox{border-color:var(--ok)}
+.crow.bad .cbox{border-color:var(--bad);background:var(--badbg)}
+.crow.dup .cbox{border-color:var(--warn);background:var(--warnbg)}
+.cst{font-weight:700}.crow.ok .cst{color:var(--ok)}.crow.bad .cst{color:var(--bad)}.crow.dup .cst{color:var(--warn)}
+.cx{width:30px;height:30px;padding:0;border-radius:8px;color:var(--mute);flex:none}
+.cmsg{flex-basis:100%;font-size:12px;margin-left:30px;color:var(--bad)}
+.crow.dup .cmsg{color:var(--warn)}
+.cmsg:empty{display:none}
+.cadd{margin-top:8px}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script src="supabase-config.js"></script>
@@ -115,7 +134,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div><label for="fmin">Low-stock alert (qty)</label><input id="fmin" type="number" min="0" inputmode="numeric"></div>
 </div>
 <label for="fv">Vendor (optional)</label><input id="fv" list="vlist" autocomplete="off">
-<label for="fim">IMEI numbers (one per line, optional)</label><textarea id="fim" rows="3"></textarea>
+<label for="fim">IMEI numbers (optional)</label><textarea id="fim" rows="3"></textarea>
 <div class="sub" id="fimw" style="color:var(--warn)"></div>
 <button id="fscan" type="button" style="margin-top:6px">📷 Scan IMEI</button>
 <label for="fmo">EAN / Barcode (same for every unit of this product, optional)</label><input id="fmo" autocomplete="off">
@@ -150,7 +169,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div class="g2"><div id="rqw"><label for="rq">Quantity added</label><input id="rq" type="number" min="1" value="1" inputmode="numeric"></div>
 <div><label for="rc">Purchase cost each (KWD)</label><input id="rc" type="number" min="0" inputmode="decimal"></div>
 <div style="grid-column:1/-1"><label for="rv">Vendor (optional)</label><input id="rv" list="vlist" autocomplete="off"></div></div>
-<div id="rim"><label for="rim2">New IMEI numbers (one per line)</label><textarea id="rim2" rows="3"></textarea>
+<div id="rim"><label for="rim2">New IMEI numbers</label><textarea id="rim2" rows="3"></textarea>
 <div class="sub" id="rimw" style="color:var(--warn)"></div>
 <button id="rscan" type="button" style="margin-top:6px">📷 Scan IMEI</button></div>
 <div class="sub" id="rsum" style="margin-top:8px"></div>
@@ -460,7 +479,7 @@ function vendorNames(){
   return [...s].sort();
 }
 function fillVendors(){$("vlist").innerHTML=vendorNames().map(n=>`<option value="${esc(n)}">`).join("")}
-$("ver").textContent="App version 21 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
+$("ver").textContent="App version 22 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
 function imeiWarn(id,w){
   const b=$(id).value.split(/[\s,]+/).filter(Boolean).filter(x=>!/^\d{15,16}$/.test(x));
   $(w).textContent=b.length?"Not a valid IMEI (15–16 digits): "+b.slice(0,3).join(", ")+(b.length>3?" …":""):"";
@@ -480,6 +499,82 @@ function selImei(){
 }
 $("sdim").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();selImei()}});
 $("sdim").addEventListener("change",selImei);
+function setupCells(taId,taken){
+  const ta=$(taId),dsc=Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype,"value");
+  const wrap=document.createElement("div");wrap.className="cells";
+  ta.parentNode.insertBefore(wrap,ta);ta.style.display="none";
+  const IM=/^\d{15,16}$/;
+  let vals=[];
+  const raw=()=>dsc.get.call(ta);
+  const ensureBlank=()=>{if(!vals.length||vals[vals.length-1].trim()!=="")vals.push("")};
+  const sync=()=>{dsc.set.call(ta,vals.map(s=>s.trim()).filter(Boolean).join("\n"));ta.dispatchEvent(new Event("input",{bubbles:true}))};
+  const inputs=()=>[...wrap.querySelectorAll(".cbox input")];
+  const focusAt=i=>{const a=inputs();const el=a[Math.max(0,Math.min(i,a.length-1))];if(el){el.focus();const n=el.value.length;try{el.setSelectionRange(n,n)}catch(e){}}};
+  function status(i){
+    const v=(vals[i]||"").trim();
+    if(!v)return{c:"",m:"",t:""};
+    if(!IM.test(v))return{c:"bad",m:"Not a valid IMEI (must be 15–16 digits)",t:"!"};
+    if(vals.findIndex(x=>x.trim()===v)!==i)return{c:"dup",m:"Already in this list",t:"!"};
+    const tk=taken?taken(v):null;
+    if(tk)return{c:"dup",m:"Already in stock under "+tk.name+" (#"+(tk.code||"")+")",t:"!"};
+    return{c:"ok",m:"",t:"✓"};
+  }
+  function refresh(){
+    wrap.querySelectorAll(".crow").forEach((row,i)=>{
+      const s=status(i);
+      row.className="crow "+s.c;
+      row.querySelector(".cst").textContent=s.t;
+      row.querySelector(".cmsg").textContent=s.m;
+    });
+    const n=vals.filter(x=>x.trim()).length;
+    wrap.querySelector(".cbadge").textContent=n+" added";
+  }
+  function makeRow(i){
+    const row=document.createElement("div");row.className="crow";
+    row.innerHTML='<span class="cn">'+(i+1)+'</span><div class="cbox"><input inputmode="numeric" autocomplete="off" enterkeyhint="next" placeholder="Scan or type IMEI" aria-label="IMEI '+(i+1)+'"><span class="cst"></span></div><button type="button" class="cx" tabindex="-1" aria-label="Remove">✕</button><div class="cmsg"></div>';
+    const inp=row.querySelector("input");inp.value=vals[i]||"";
+    inp.addEventListener("input",()=>onType(i,inp));
+    inp.addEventListener("keydown",e=>onKey(e,i));
+    row.querySelector(".cx").onclick=()=>removeAt(i);
+    return row;
+  }
+  function render(){
+    wrap.innerHTML='<div class="chead"><span class="cbadge"></span></div><div class="clist"></div>';
+    const list=wrap.querySelector(".clist");
+    vals.forEach((v,i)=>list.appendChild(makeRow(i)));
+    const add=document.createElement("button");add.type="button";add.className="cadd";add.textContent="+ Add box";
+    add.onclick=()=>{focusAt(vals.length-1)};
+    wrap.appendChild(add);
+    refresh();
+  }
+  function fromTa(){vals=raw().split(/[\s,;]+/).filter(Boolean);ensureBlank();render()}
+  function onType(i,inp){
+    const v=inp.value;
+    const toks=v.split(/[\s,;]+/).filter(Boolean);
+    if(toks.length>1){
+      vals.splice(i,1,...toks);ensureBlank();render();sync();focusAt(vals.length-1);return;
+    }
+    vals[i]=v.trim();
+    if(i===vals.length-1&&vals[i]){vals.push("");const list=wrap.querySelector(".clist");list.appendChild(makeRow(vals.length-1))}
+    sync();refresh();
+  }
+  function onKey(e,i){
+    if(e.key==="Enter"){
+      e.preventDefault();
+      if(!(vals[i]||"").trim())return;
+      if(i>=vals.length-1){vals.push("");wrap.querySelector(".clist").appendChild(makeRow(vals.length-1));refresh()}
+      focusAt(i+1);
+    }else if(e.key==="Backspace"&&!(vals[i]||"")&&vals.length>1&&i>0){
+      e.preventDefault();removeAt(i);focusAt(i-1);
+    }
+  }
+  function removeAt(i){vals.splice(i,1);ensureBlank();render();sync();focusAt(i)}
+  Object.defineProperty(ta,"value",{get(){return dsc.get.call(ta)},set(v){dsc.set.call(ta,v);fromTa()},configurable:true});
+  ta.focus=()=>focusAt(vals.length-1);
+  fromTa();
+}
+setupCells("fim",v=>items.find(i=>i.id!==editId&&(i.imeis||[]).includes(v)));
+setupCells("rim2",v=>items.find(i=>(i.imeis||[]).includes(v)));
 let win=[],older=[],allLoaded=false;
 const mergeSales=()=>{const ids=new Set(win.map(s=>s.id));sales=win.concat(older.filter(s=>!ids.has(s.id)))};
 async function loadAll(){
