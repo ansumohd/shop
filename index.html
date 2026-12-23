@@ -134,6 +134,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div class="tools">
 <input id="q" type="search" placeholder="Search name / brand / code" aria-label="Search">
 <select id="fc" aria-label="Category"></select>
+<button id="pdfb" class="p" style="white-space:nowrap">Download PDF</button>
 </div>
 <div class="sub" style="margin-bottom:8px">+ = add one to stock · HOLD + = give to nearby shop · tap an item to edit</div>
 <div id="list"></div>
@@ -318,6 +319,75 @@ $("list").addEventListener("click",e=>{
   openSellDlg(it);
 });
 $("q").oninput=render;$("fc").onchange=render;
+$("pdfb").onclick=()=>{
+  const cat=$("fc").value;
+  if(!cat){sy("Select a category first, then tap Download PDF.");$("fc").focus();return}
+  const list=items.filter(i=>i.cat===cat&&(i.qty>0||(i.holds||[]).length>0)).sort((a,b)=>a.name.localeCompare(b.name));
+  if(!list.length){sy("No items in stock in "+cat+".");return}
+  const date=new Date().toLocaleDateString("en-GB");
+  const clean=t=>String(t==null?"":t).replace(/[^\x20-\x7E]/g,"?").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+  const pages=[];let ops=[],y=0;
+  const NAVY="0.055 0.086 0.125",GREEN="0.086 0.78 0.396",ACC="0.043 0.373 0.839",MUTE="0.365 0.42 0.478",INK="0.07 0.125 0.18",ORANGE="0.706 0.325 0.035",WHITE="1 1 1",LIGHT="0.933 0.949 0.965";
+  const rect=(x,yy,w,h,c)=>ops.push(c+" rg "+x+" "+yy+" "+w+" "+h+" re f");
+  const line=(x1,yy,x2,c,w)=>ops.push(c+" RG "+(w||1)+" w "+x1+" "+yy+" m "+x2+" "+yy+" l S");
+  const text=(x,yy,size,bold,c,t)=>ops.push("BT /"+(bold?"F2":"F1")+" "+size+" Tf "+c+" rg "+x+" "+yy+" Td ("+clean(t)+") Tj ET");
+  function header(){
+    rect(0,732,595,110,NAVY);rect(0,726,595,6,GREEN);
+    text(45,790,26,true,WHITE,"FALCON MOBILES");
+    text(45,762,12,false,"0.63 0.71 0.78","Stock List - "+date);
+    const cw=cat.length*9.5;text(550-cw,790,17,true,GREEN,cat);
+    y=685;
+    text(45,y,20,true,NAVY,cat);y-=12;line(45,y,550,ACC,2.5);y-=28;
+    text(45,y,11,true,MUTE,"Code");text(115,y,11,true,MUTE,"Item");text(445,y,11,true,MUTE,"Stock");text(505,y,11,true,MUTE,"Hold");
+    y-=10;line(45,y,550,"0.847 0.878 0.91",1);y-=26;
+  }
+  function newPage(){pages.push(ops.join("\n"));ops=[];header()}
+  header();
+  let totStock=0,totHold=0;
+  list.forEach(i=>{
+    const hs=i.holds||[];totStock+=i.qty;totHold+=hs.length;
+    const hc={};hs.forEach(h=>hc[h.name]=(hc[h.name]||0)+1);
+    const sub=[...(i.imeis||[]).map(x=>"IMEI: "+x),...Object.keys(hc).map(n=>"Hold: "+n+(hc[n]>1?" x"+hc[n]:""))];
+    const need=20+sub.length*16+16;
+    if(y-need<70)newPage();
+    text(45,y,12,false,MUTE,"#"+(i.code||""));
+    text(115,y,13,true,NAVY,i.name.slice(0,42));
+    text(458,y,13,true,INK,String(i.qty));
+    text(518,y,13,true,hs.length?ORANGE:INK,String(hs.length));
+    y-=19;
+    sub.forEach(t=>{text(115,y,11,false,MUTE,t.slice(0,60));y-=16});
+    y-=6;line(45,y,550,"0.902 0.922 0.949",1);y-=24;
+  });
+  if(y<110)newPage();
+  rect(45,y-34,505,44,LIGHT);
+  text(60,y-18,13,true,NAVY,"Total items in stock: "+totStock+"   -   On hold: "+totHold);
+  pages.push(ops.join("\n"));
+  // assemble PDF
+  const objs=[];
+  objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
+  const kids=pages.map((_,ix)=>(5+ix*2)+" 0 R").join(" ");
+  objs[2]="<< /Type /Pages /Kids ["+kids+"] /Count "+pages.length+" >>";
+  objs[3]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+  objs[4]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>";
+  pages.forEach((c,ix)=>{
+    objs[5+ix*2]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents "+(6+ix*2)+" 0 R >>";
+    objs[6+ix*2]="<< /Length "+c.length+" >>\nstream\n"+c+"\nendstream";
+  });
+  let pdf="%PDF-1.4\n";const off=[0];
+  for(let n=1;n<objs.length;n++){off[n]=pdf.length;pdf+=n+" 0 obj\n"+objs[n]+"\nendobj\n"}
+  const xref=pdf.length;
+  pdf+="xref\n0 "+objs.length+"\n0000000000 65535 f \n";
+  for(let n=1;n<objs.length;n++)pdf+=String(off[n]).padStart(10,"0")+" 00000 n \n";
+  pdf+="trailer\n<< /Size "+objs.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+  const blob=new Blob([pdf],{type:"application/pdf"});
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(blob);
+  a.download="falcon-stock-"+cat.replace(/[^A-Za-z0-9]+/g,"-")+"-"+date.replace(/\//g,"-")+".pdf";
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  sy("PDF ready: "+cat+" ("+list.length+" items).");
+};
+
 let holdId=null,holdMode="out";
 function holdNames(){const s=new Set();items.forEach(i=>{(i.holdNames||[]).forEach(n=>s.add(n));(i.holds||[]).forEach(h=>s.add(h.name))});return[...s].sort((a,b)=>a.localeCompare(b))}
 function openHold(it,mode){
@@ -574,7 +644,7 @@ function vendorNames(){
   return [...s].sort();
 }
 function fillVendors(){$("vlist").innerHTML=vendorNames().map(n=>`<option value="${esc(n)}">`).join("")}
-$("ver").textContent="App version 28 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
+$("ver").textContent="App version 29 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
 function imeiWarn(id,w){
   const b=$(id).value.split(/[\s,]+/).filter(Boolean).filter(x=>!/^\d{15,16}$/.test(x));
   $(w).textContent=b.length?"Not a valid IMEI (15–16 digits): "+b.slice(0,3).join(", ")+(b.length>3?" …":""):"";
