@@ -40,6 +40,15 @@ button.p{background:var(--acc);color:var(--accink);border-color:var(--acc);font-
 .qty button{width:38px;height:38px;padding:0;font-size:20px;line-height:1}
 .qty button.sell{width:auto;padding:0 12px;font-size:15px;font-weight:600}
 .qty output{min-width:34px;text-align:center;font-weight:800;font-size:18px}
+.srow{flex-wrap:wrap}
+.ctrls{display:flex;gap:20px;width:100%;margin-top:4px}
+.grp{text-align:center}
+.grp .lab{font-size:11px;font-weight:800;letter-spacing:.5px;color:var(--mute);margin-bottom:4px}
+.grp .lab.hold{color:#b45309}
+.qty button.hplus{background:#f59e0b;border-color:#f59e0b;color:#fff;font-weight:800}
+.qty output.holdout{color:#b45309}
+.hnames{color:#b45309;font-weight:600}
+.hname{display:block;width:100%;text-align:left;padding:12px;margin-bottom:8px;font-size:16px}
 .empty{text-align:center;color:var(--mute);padding:40px 10px}
 .fab{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom,0px));padding:13px 20px;border-radius:30px;box-shadow:0 4px 14px rgba(0,0,0,.25)}
 dialog{border:1px solid var(--line);border-radius:14px;background:var(--card);color:var(--ink);width:min(440px,94vw);padding:16px}
@@ -126,7 +135,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <input id="q" type="search" placeholder="Search name / brand / code" aria-label="Search">
 <select id="fc" aria-label="Category"></select>
 </div>
-<div class="sub" style="margin-bottom:8px">+ = add one to stock · tap an item to edit · use the Sell button below to record a sale</div>
+<div class="sub" style="margin-bottom:8px">+ = add one to stock · HOLD + = give to nearby shop · tap an item to edit</div>
 <div id="list"></div>
 </div>
 <div id="vv" hidden>
@@ -232,6 +241,11 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
 </div></div></dialog>
+<dialog id="hd"><h2 id="hdt" style="margin:0 0 4px;font-size:18px">Who is taking it?</h2><div class="sub" id="hds"></div>
+<div id="hdn" style="margin-top:12px"></div>
+<div style="display:flex;gap:8px;margin-top:4px"><input id="hdnew" placeholder="New name" autocomplete="off" style="flex:1;min-width:0"><button id="hdadd" style="background:#f59e0b;border-color:#f59e0b;color:#fff;font-weight:800;padding:0 18px">Add</button></div>
+<div id="hderr" class="sub" style="color:var(--bad);margin-top:8px;min-height:20px"></div>
+<div class="acts"><button id="hdc">Cancel</button></div></dialog>
 <dialog id="pd"><h2 style="margin:0 0 8px;font-size:18px">Purchase (add stock)</h2>
 <input id="pq" type="search" placeholder="Type name, brand, code, IMEI or EAN / barcode" autocomplete="off" aria-label="Find product">
 <div id="pr" style="margin-top:8px;max-height:40vh;overflow:auto"></div>
@@ -278,25 +292,60 @@ function render(){
   const ts=sales.filter(s=>s.ts>=td());
   $("sSale").textContent=inr(ts.reduce((a,s)=>a+s.price,0));
   $("sProfit").textContent=inr(ts.reduce((a,s)=>a+s.price-s.cost,0));
-  $("list").innerHTML=v.length?v.map(i=>{const s=st(i);return `<div class="row ${s}">
+  $("list").innerHTML=v.length?v.map(i=>{const s=st(i),hs=i.holds||[],hc={};hs.forEach(h=>hc[h.name]=(hc[h.name]||0)+1);
+const hl=Object.keys(hc).map(n=>esc(n)+(hc[n]>1?" ×"+hc[n]:"")).join(", ");
+return `<div class="row srow ${s}">
 <div class="info" data-e="${i.id}"><div class="nm">${esc(i.name)}${s?`<span class="tag ${s}">${s=="out"?"Out":"Low"}</span>`:""}</div>
-<div class="sub">#${i.code||""} · ${esc(i.brand||"-")} · ${esc(i.cat)}${i.model?" · "+esc(i.model):""}${i.price?" · Sell "+inr(i.price):""}</div></div>
-<div class="qty"><button data-d="${i.id}" aria-label="Reduce stock">−</button><output>${i.qty}</output><button data-p="${i.id}" aria-label="Add stock">+</button></div></div>`}).join("")
+<div class="sub">#${i.code||""} · ${esc(i.brand||"-")} · ${esc(i.cat)}${i.model?" · "+esc(i.model):""}${i.price?" · Sell "+inr(i.price):""}${hl?` · <span class="hnames">Hold: ${hl}</span>`:""}</div></div>
+<div class="ctrls">
+<div class="grp"><div class="lab">STOCK</div><div class="qty"><button data-d="${i.id}" aria-label="Reduce stock">−</button><output>${i.qty}</output><button data-p="${i.id}" aria-label="Add stock">+</button></div></div>
+<div class="grp"><div class="lab hold">HOLD</div><div class="qty"><button data-hd="${i.id}" aria-label="Hold returned">−</button><output class="holdout">${hs.length}</output><button class="hplus" data-hp="${i.id}" aria-label="Give on hold">+</button></div></div>
+</div></div>`}).join("")
   :`<div class="empty">${items.length?"No items found. Try a different search.":"No items yet. Tap “Purchase” below, then “New product”, to add your first item."}</div>`;
   if(view==="v")renderSales();
   if(view==="b")renderBuys();
 }
 $("list").addEventListener("click",e=>{
-  const t=e.target.closest("[data-m],[data-p],[data-d],[data-e]");if(!t)return;
+  const t=e.target.closest("[data-m],[data-p],[data-d],[data-e],[data-hp],[data-hd]");if(!t)return;
   if(t.dataset.e)return openForm(t.dataset.e);
-  const it=items.find(i=>i.id===(t.dataset.m||t.dataset.p||t.dataset.d));
+  const it=items.find(i=>i.id===(t.dataset.m||t.dataset.p||t.dataset.d||t.dataset.hp||t.dataset.hd));
+  if(t.dataset.hp)return openHold(it,"out");
+  if(t.dataset.hd)return openHold(it,"in");
   const hasIm=(it.imeis||[]).length>0;
   if(t.dataset.d){if(hasIm)return openForm(it.id);it.qty=Math.max(0,it.qty-1);W("items",it);render();return}
-  if(t.dataset.p){openRecv(it);return}
+  if(t.dataset.p){it.qty=(it.qty||0)+1;W("items",it);render();return}
   if(it.qty<=0)return;
   openSellDlg(it);
 });
 $("q").oninput=render;$("fc").onchange=render;
+let holdId=null,holdMode="out";
+function holdNames(){const s=new Set();items.forEach(i=>{(i.holdNames||[]).forEach(n=>s.add(n));(i.holds||[]).forEach(h=>s.add(h.name))});return[...s].sort((a,b)=>a.localeCompare(b))}
+function openHold(it,mode){
+  holdId=it.id;holdMode=mode;
+  $("hdt").textContent=mode==="out"?"Who is taking it?":"Who returned it?";
+  $("hds").textContent=it.name+" · Stock "+it.qty+" · Hold "+(it.holds||[]).length;
+  $("hdnew").value="";$("hderr").textContent="";
+  const names=mode==="out"?holdNames():[...new Set((it.holds||[]).map(h=>h.name))];
+  $("hdn").innerHTML=names.length?names.map(n=>`<button class="hname" data-hn="${esc(n)}">${esc(n)}</button>`).join(""):'<div class="sub" style="margin-bottom:8px">No names yet — add a new name below.</div>';
+  $("hd").showModal();
+}
+function pickHold(name){
+  const it=items.find(i=>i.id===holdId);if(!it||!name)return;
+  it.holds=it.holds||[];it.holdNames=it.holdNames||[];
+  if(holdMode==="out"){
+    if(it.qty<1){$("hderr").textContent="No stock to give on hold.";return}
+    it.qty-=1;it.holds.push({name,ts:Date.now()});
+    if(!it.holdNames.includes(name))it.holdNames.push(name);
+  }else{
+    const ix=it.holds.findIndex(h=>h.name===name);
+    if(ix<0){$("hderr").textContent=name+" has nothing on hold.";return}
+    it.holds.splice(ix,1);it.qty+=1;
+  }
+  W("items",it);render();$("hd").close();
+}
+$("hdn").onclick=e=>{const b=e.target.closest("[data-hn]");if(b)pickHold(b.dataset.hn)};
+$("hdadd").onclick=()=>{const v=$("hdnew").value.trim();if(v)pickHold(v);else $("hderr").textContent="Type the name first."};
+$("hdc").onclick=()=>$("hd").close();
 function openForm(id){
   editId=id||null;delArmed=false;$("err").textContent="";
   const i=items.find(x=>x.id===id)||{name:"",brand:"",cat:CATS[0],cost:"",price:"",qty:"",min:2};
@@ -525,7 +574,7 @@ function vendorNames(){
   return [...s].sort();
 }
 function fillVendors(){$("vlist").innerHTML=vendorNames().map(n=>`<option value="${esc(n)}">`).join("")}
-$("ver").textContent="App version 26 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
+$("ver").textContent="App version 28 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
 function imeiWarn(id,w){
   const b=$(id).value.split(/[\s,]+/).filter(Boolean).filter(x=>!/^\d{15,16}$/.test(x));
   $(w).textContent=b.length?"Not a valid IMEI (15–16 digits): "+b.slice(0,3).join(", ")+(b.length>3?" …":""):"";
