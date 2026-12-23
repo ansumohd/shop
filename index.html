@@ -79,14 +79,14 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 @keyframes liSlideR{from{transform:translateX(46px);opacity:0}to{transform:translateX(0);opacity:1}}
 @keyframes liFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-9px) rotate(-1deg)}}
 @keyframes liGlow{0%,100%{opacity:.75}50%{opacity:1}}
-#li{position:relative;overflow:hidden;background:#070b18;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:28px;padding:0;width:min(400px,94vw);max-height:94dvh;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+#li{position:fixed;inset:0;margin:0;overflow:hidden;background:#070b18;color:#fff;border:0;border-radius:0;padding:0;width:100vw;max-width:none;height:100vh;height:100dvh;max-height:none}
 #li::backdrop{background:rgba(3,6,14,.72)}
 #li::before,#li::after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;filter:blur(8px);pointer-events:none;animation:liGlow 4s ease-in-out infinite}
 #li::before{background:radial-gradient(circle,rgba(52,255,140,.55),transparent 65%);top:-90px;left:-80px}
 #li::after{background:radial-gradient(circle,rgba(150,80,255,.55),transparent 65%);bottom:-110px;right:-90px;animation-duration:5s}
-.li-in{position:relative;z-index:2;padding:26px 24px 28px}
+.li-in{position:relative;z-index:2;box-sizing:border-box;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;justify-content:space-between;padding:calc(34px + env(safe-area-inset-top)) 26px calc(30px + env(safe-area-inset-bottom))}
 .li-top{animation:liSlideL .8s ease both;text-align:center}
-.li-phone{width:104px;margin:2px auto 10px;display:block;animation:liFloat 4s ease-in-out infinite;filter:drop-shadow(0 16px 22px rgba(0,0,0,.5))}
+.li-phone{width:122px;margin:2px auto 10px;display:block;animation:liFloat 4s ease-in-out infinite;filter:drop-shadow(0 16px 22px rgba(0,0,0,.5))}
 .li-brand{font-size:26px;font-weight:800;letter-spacing:.4px}
 .li-brand span{color:#3dff8f}
 .li-sub{font-size:13px;color:#c7cede;margin-top:4px}
@@ -188,7 +188,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <input id="sdim" placeholder="…or scan / type the IMEI here" autocomplete="off" inputmode="numeric" style="margin-top:6px">
 <button id="sscan" type="button" style="margin-top:6px">📷 Scan to select</button></div>
 <div class="g2"><div id="sqw"><label for="sn">Quantity</label><input id="sn" type="number" min="1" value="1" inputmode="numeric"></div>
-<div><label for="sdp">Sold price each (KWD)</label><input id="sdp" type="number" min="0" inputmode="decimal"></div></div>
+<div><label for="sdp">Sold price each (KWD, optional)</label><input id="sdp" type="number" min="0" inputmode="decimal" placeholder="Leave blank if not now"></div></div>
 </div>
 <div class="sub" style="margin-top:14px;font-weight:700;color:var(--acc)">Customer (optional)</div>
 <div class="g2"><div><label for="cn" style="margin-top:4px">Customer name</label><input id="cn" autocomplete="off"></div>
@@ -525,7 +525,7 @@ function vendorNames(){
   return [...s].sort();
 }
 function fillVendors(){$("vlist").innerHTML=vendorNames().map(n=>`<option value="${esc(n)}">`).join("")}
-$("ver").textContent="App version 25 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
+$("ver").textContent="App version 26 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
 function imeiWarn(id,w){
   const b=$(id).value.split(/[\s,]+/).filter(Boolean).filter(x=>!/^\d{15,16}$/.test(x));
   $(w).textContent=b.length?"Not a valid IMEI (15–16 digits): "+b.slice(0,3).join(", ")+(b.length>3?" …":""):"";
@@ -724,7 +724,6 @@ $("edok").onclick=()=>{
 $("sdc").onclick=()=>$("sd").close();
 $("sdok").onclick=()=>{
   const it=items.find(i=>i.id===sellId);if(!it)return;
-  if($("sdp").value.trim()===""){$("sderr").textContent="Enter the sold price.";return}
   const price=Math.max(0,parseFloat($("sdp").value)||0);
   const im=(it.imeis||[]).length>0;
   const n=im?1:Math.floor(parseFloat($("sn").value)||0);
