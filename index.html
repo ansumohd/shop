@@ -241,6 +241,8 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">2.9</span></div>
+<div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#3dff8f">Ansar</b></div>
 </div></div></dialog>
 <dialog id="hd"><h2 id="hdt" style="margin:0 0 4px;font-size:18px">Who is taking it?</h2><div class="sub" id="hds"></div>
 <div id="hdn" style="margin-top:12px"></div>
@@ -644,7 +646,7 @@ function vendorNames(){
   return [...s].sort();
 }
 function fillVendors(){$("vlist").innerHTML=vendorNames().map(n=>`<option value="${esc(n)}">`).join("")}
-$("ver").textContent="App version 29 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
+$("ver").textContent="cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
 function imeiWarn(id,w){
   const b=$(id).value.split(/[\s,]+/).filter(Boolean).filter(x=>!/^\d{15,16}$/.test(x));
   $(w).textContent=b.length?"Not a valid IMEI (15–16 digits): "+b.slice(0,3).join(", ")+(b.length>3?" …":""):"";
