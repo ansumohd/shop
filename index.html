@@ -74,9 +74,36 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 .crow.dup .cmsg{color:var(--warn)}
 .cmsg:empty{display:none}
 .cadd{margin-top:8px}
-#slide{position:relative;height:52px;border-radius:26px;background:var(--acc);margin-top:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
-#slt{color:var(--accink);font-weight:600;pointer-events:none}
-#sk{position:absolute;left:4px;top:4px;width:60px;height:44px;border-radius:22px;background:#fff;color:#12202e;letter-spacing:2px;font-weight:800;font-size:18px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;box-shadow:0 1px 4px rgba(0,0,0,.25)}
+/* Animated login (v25) */
+@keyframes liSlideL{from{transform:translateX(-46px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes liSlideR{from{transform:translateX(46px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes liFloat{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-9px) rotate(-1deg)}}
+@keyframes liGlow{0%,100%{opacity:.75}50%{opacity:1}}
+#li{position:relative;overflow:hidden;background:#070b18;color:#fff;border:1px solid rgba(255,255,255,.16);border-radius:28px;padding:0;width:min(400px,94vw);max-height:94dvh;box-shadow:0 18px 44px rgba(0,0,0,.45)}
+#li::backdrop{background:rgba(3,6,14,.72)}
+#li::before,#li::after{content:"";position:absolute;width:240px;height:240px;border-radius:50%;filter:blur(8px);pointer-events:none;animation:liGlow 4s ease-in-out infinite}
+#li::before{background:radial-gradient(circle,rgba(52,255,140,.55),transparent 65%);top:-90px;left:-80px}
+#li::after{background:radial-gradient(circle,rgba(150,80,255,.55),transparent 65%);bottom:-110px;right:-90px;animation-duration:5s}
+.li-in{position:relative;z-index:2;padding:26px 24px 28px}
+.li-top{animation:liSlideL .8s ease both;text-align:center}
+.li-phone{width:104px;margin:2px auto 10px;display:block;animation:liFloat 4s ease-in-out infinite;filter:drop-shadow(0 16px 22px rgba(0,0,0,.5))}
+.li-brand{font-size:26px;font-weight:800;letter-spacing:.4px}
+.li-brand span{color:#3dff8f}
+.li-sub{font-size:13px;color:#c7cede;margin-top:4px}
+.li-form{animation:liSlideR .8s .15s ease both;margin-top:20px}
+.li-form h2{font-size:23px;font-weight:800;text-align:center;margin:0 0 16px}
+.li-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.li-field{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.28);border-radius:14px;padding:4px 14px;margin-bottom:12px}
+.li-field:focus-within{border-color:#3dff8f;box-shadow:0 0 0 3px rgba(61,255,143,.18)}
+.li-field svg{flex:none}
+#li .li-field input{flex:1;min-width:0;background:transparent;border:0;outline:0;color:#fff;font-size:16px;padding:11px 0;width:auto}
+#li .li-field input::placeholder{color:#9aa6bb}
+#lie{color:#ff9d94!important;text-align:center}
+.li-note{text-align:center;font-size:12px;color:#9aa6bb;margin-top:14px}
+#slide{position:relative;height:56px;border-radius:28px;background:linear-gradient(90deg,#16c765,#3dff8f);margin-top:14px;display:flex;align-items:center;justify-content:center;overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:none}
+#slt{color:#04140a;font-weight:800;pointer-events:none}
+#sk{position:absolute;left:4px;top:4px;width:64px;height:48px;border-radius:24px;background:#fff;color:#0a7a3d;letter-spacing:2px;font-weight:900;font-size:19px;display:flex;align-items:center;justify-content:center;cursor:grab;touch-action:none;box-shadow:0 4px 12px rgba(0,0,0,.35)}
+@media (prefers-reduced-motion:reduce){.li-top,.li-form,.li-phone,#li::before,#li::after{animation:none}}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script src="supabase-config.js"></script>
@@ -192,11 +219,19 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div class="g2"><div><label for="edcn">Customer name</label><input id="edcn"></div><div><label for="edcp">Customer phone</label><input id="edcp" type="tel" inputmode="tel"></div></div>
 <div id="ederr" class="sub" style="color:var(--bad);margin-top:8px"></div>
 <div class="acts"><span class="sp"></span><button id="edc">Cancel</button><button id="edok" class="p">Save</button></div></dialog>
-<dialog id="li"><h2 style="margin:0 0 4px;font-size:18px">Sign in</h2><div class="sub">Use the email and password given by the shop owner.</div>
-<label for="lim">Email</label><input id="lim" type="email" autocomplete="username" inputmode="email">
-<label for="lip">Password</label><input id="lip" type="password" autocomplete="current-password">
-<div id="lie" class="sub" style="color:var(--bad);margin-top:8px;min-height:22px"></div>
-<div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div></dialog>
+<dialog id="li"><div class="li-in">
+<div class="li-top"><svg class="li-phone" viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mobile phone"><rect x="6" y="4" width="108" height="212" rx="22" fill="#10182e" stroke="#3dff8f" stroke-width="2.5"/><rect x="16" y="24" width="88" height="168" rx="12" fill="#0a2e1c"/><rect x="44" y="11" width="32" height="6" rx="3" fill="#3dff8f"/><circle cx="60" cy="66" r="24" fill="none" stroke="#3dff8f" stroke-width="3"/><path d="M48 66 L57 75 L74 55" fill="none" stroke="#3dff8f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="30" y="108" width="60" height="9" rx="4.5" fill="#ffffff" opacity=".9"/><rect x="38" y="126" width="44" height="8" rx="4" fill="#9aa6bb"/><rect x="28" y="148" width="64" height="24" rx="12" fill="#3dff8f"/><rect x="50" y="200" width="20" height="5" rx="2.5" fill="#9aa6bb"/></svg>
+<div class="li-brand">FALCON <span>MOBILES</span></div>
+<div class="li-sub">Welcome back · Mobile Phones &amp; Accessories</div></div>
+<div class="li-form"><h2>Login</h2>
+<label class="li-sr" for="lim">Email</label>
+<div class="li-field"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#3dff8f" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><input id="lim" type="email" autocomplete="username" inputmode="email" placeholder="Email"></div>
+<label class="li-sr" for="lip">Password</label>
+<div class="li-field"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#3dff8f" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="lip" type="password" autocomplete="current-password" placeholder="Password"></div>
+<div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
+<div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
+<div class="li-note">Use the email and password given by the shop owner.</div>
+</div></div></dialog>
 <dialog id="pd"><h2 style="margin:0 0 8px;font-size:18px">Purchase (add stock)</h2>
 <input id="pq" type="search" placeholder="Type name, brand, code, IMEI or EAN / barcode" autocomplete="off" aria-label="Find product">
 <div id="pr" style="margin-top:8px;max-height:40vh;overflow:auto"></div>
@@ -490,7 +525,7 @@ function vendorNames(){
   return [...s].sort();
 }
 function fillVendors(){$("vlist").innerHTML=vendorNames().map(n=>`<option value="${esc(n)}">`).join("")}
-$("ver").textContent="App version 24 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
+$("ver").textContent="App version 25 · cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
 function imeiWarn(id,w){
   const b=$(id).value.split(/[\s,]+/).filter(Boolean).filter(x=>!/^\d{15,16}$/.test(x));
   $(w).textContent=b.length?"Not a valid IMEI (15–16 digits): "+b.slice(0,3).join(", ")+(b.length>3?" …":""):"";
