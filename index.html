@@ -205,6 +205,8 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div><label for="cp" style="margin-top:4px">Customer phone</label><input id="cp" type="tel" inputmode="tel" autocomplete="off"></div></div>
 <div id="sderr" class="sub" style="color:var(--bad);margin-top:8px"></div>
 <div class="acts"><span class="sp"></span><button id="sdc">Cancel</button><button id="sdok" class="p" disabled>Record sale</button></div></dialog>
+<dialog id="bd" style="max-width:440px;width:94vw"><div id="billbox" style="background:#fff;color:#111;border-radius:12px;padding:20px 18px;font-family:Arial,sans-serif"></div>
+<div class="acts" style="gap:8px"><button id="bshare" class="p" style="background:#16c765">Share Bill</button><button id="bdl">Download</button><span class="sp"></span><button id="bclose">Close</button></div></dialog>
 <dialog id="sl"><h2 style="margin:0 0 6px;font-size:18px">Today’s sales</h2><div id="slb"></div>
 <div class="acts"><span class="sp"></span><button id="slc">Close</button></div></dialog>
 <dialog id="sc"><h2 id="sct" style="margin:0 0 6px;font-size:18px">Scan IMEI barcode</h2>
@@ -241,7 +243,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">2.9</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">3.0</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#3dff8f">Ansar</b></div>
 </div></div></dialog>
 <dialog id="hd"><h2 id="hdt" style="margin:0 0 4px;font-size:18px">Who is taking it?</h2><div class="sub" id="hds"></div>
@@ -454,7 +456,7 @@ $("del").onclick=()=>{
 function sell(it,imei,price,cn,cp){
   const s={id:Date.now().toString(36)+Math.random().toString(36).slice(2,5),iid:it.id,code:it.code,name:it.name,price,cost:(imei&&it.icost&&it.icost[imei]!=null?it.icost[imei]:it.cost),imei:imei||"",cname:cn||"",cphone:cp||"",ts:Date.now()};
   it.qty=Math.max(0,it.qty-1);if(imei)it.imeis=it.imeis.filter(x=>x!==imei);
-  sales.unshift(s);W("items",it);W("sales",s);render();
+  sales.unshift(s);W("items",it);W("sales",s);render();return s;
 }
 function openSellDlg(it){$("cq").value="";$("cr").innerHTML="";$("cn").value="";$("cp").value="";$("sq").value="";pickNone();renderSR();$("sd").showModal();if(it)pick(it);else setTimeout(()=>$("sq").focus(),60)}
 function renderSR(){
@@ -807,7 +809,7 @@ function renderSales(){
     const a=Object.values(m).sort((x,y)=>y.n-x.n);
     $("vl").innerHTML=a.length?a.map(o=>`<div class="row" data-g="${esc(String(o.code||o.name))}" style="cursor:pointer"><div class="info"><div class="nm">${esc(o.name)}</div><div class="sub">#${o.code||""} · Sold ${o.n} · Revenue ${inr(o.rev)} · Profit ${inr(o.pr)}</div></div><div class="qty"><output>${o.n}</output></div></div>`).join(""):'<div class="empty">No sales in this period.</div>';
   }else{
-    $("vl").innerHTML=v.length?v.map(s=>{const d=new Date(s.ts);return `<div class="row"><div class="info" data-ed="${s.id}"><div class="nm">${esc(s.name)} · ${inr(s.price)}</div><div class="sub">${d.toLocaleDateString("en-GB")} ${d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}${s.code?" · #"+s.code:""}${s.imei?" · IMEI "+esc(s.imei):""}${s.cname||s.cphone?" · Customer: "+esc((s.cname||"")+(s.cphone?" "+s.cphone:"")):""}</div></div><div style="display:flex;gap:6px"><button data-ed="${s.id}">Edit</button><button data-u="${s.id}">Undo</button></div></div>`}).join(""):'<div class="empty">No sales in this period.</div>';
+    $("vl").innerHTML=v.length?v.map(s=>{const d=new Date(s.ts);return `<div class="row"><div class="info" data-ed="${s.id}"><div class="nm">${esc(s.name)} · ${inr(s.price)}</div><div class="sub">${d.toLocaleDateString("en-GB")} ${d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}${s.code?" · #"+s.code:""}${s.imei?" · IMEI "+esc(s.imei):""}${s.cname||s.cphone?" · Customer: "+esc((s.cname||"")+(s.cphone?" "+s.cphone:"")):""}</div></div><div style="display:flex;gap:6px"><button data-bill="${s.id}">Bill</button><button data-ed="${s.id}">Edit</button><button data-u="${s.id}">Undo</button></div></div>`}).join(""):'<div class="empty">No sales in this period.</div>';
   }
   $("vm1").classList.toggle("p",vmode==="sum");$("vm2").classList.toggle("p",vmode==="all");
 }
@@ -817,6 +819,7 @@ $("vm1").onclick=()=>{vmode="sum";renderSales()};$("vm2").onclick=()=>{vmode="al
 $("sToday").onclick=()=>{$("vp").value="today";$("vq").value="";vmode="sum";setView("v")};
 let edId=null;
 $("vl").onclick=e=>{
+  const bb=e.target.closest("[data-bill]");if(bb){const s=sales.find(x=>x.id===bb.dataset.bill);if(s)openBill([s]);return}
   const g=e.target.closest("[data-g]");
   if(g){$("vq").value=g.dataset.g;vmode="all";renderSales();return}
   const ee=e.target.closest("[data-ed]");
@@ -842,6 +845,98 @@ $("edok").onclick=()=>{
   if(!t){$("ederr").textContent="Enter a valid date and time.";return}
   s.price=p;s.cost=co;s.ts=t;s.cname=$("edcn").value.trim();s.cphone=$("edcp").value.trim();sales.sort((a,b)=>b.ts-a.ts);W("sales",s);render();$("ed").close();
 };
+
+// ---- English + Arabic bill (share / download) ----
+const AR_WORDS={samsung:"سامسونج",galaxy:"جالاكسي",apple:"آبل",iphone:"آيفون",xiaomi:"شاومي",redmi:"ريدمي",oppo:"أوبو",vivo:"فيفو",realme:"ريلمي",huawei:"هواوي",honor:"هونر",nokia:"نوكيا",infinix:"إنفينكس",tecno:"تكنو",charger:"شاحن",charging:"شحن",fast:"سريع",cable:"كيبل",usb:"يو إس بي",type:"تايب",earphone:"سماعة",earphones:"سماعات",headphone:"سماعة رأس",airpods:"إيربودز",case:"كفر",cover:"غطاء",glass:"زجاج",tempered:"حماية",screen:"شاشة",protector:"واقي",power:"باور",bank:"بانك",adapter:"محول",battery:"بطارية",speaker:"مكبر صوت",watch:"ساعة",smart:"ذكية",phone:"هاتف",mobile:"جوال",original:"أصلي",wireless:"لاسلكي",bluetooth:"بلوتوث",memory:"ذاكرة",card:"بطاقة",sim:"شريحة",holder:"حامل",stand:"قاعدة",car:"سيارة",tripod:"حامل ثلاثي",mouse:"فأرة",keyboard:"لوحة مفاتيح",cover:"غطاء",leather:"جلد",silicone:"سيليكون",clear:"شفاف",black:"أسود",white:"أبيض",blue:"أزرق",red:"أحمر",green:"أخضر",gold:"ذهبي",silver:"فضي",pro:"برو",max:"ماكس",ultra:"ألترا",plus:"بلس",mini:"ميني",lite:"لايت",note:"نوت",w:"واط",mah:"مللي أمبير"};
+function arName(name){
+  return String(name||"").split(/\s+/).map(w=>{
+    const m=w.match(/^([A-Za-z]+)(.*)$/);
+    if(m&&AR_WORDS[m[1].toLowerCase()])return AR_WORDS[m[1].toLowerCase()]+m[2];
+    return w;
+  }).join(" ");
+}
+let billSales=[];
+function billNo(list){const t=list[0]?list[0].ts:Date.now();return "FM"+String(t).slice(-6)}
+function openBill(list){
+  billSales=list.filter(Boolean);if(!billSales.length)return;
+  const s0=billSales[0],d=new Date(s0.ts);
+  const qty=billSales.length,total=billSales.reduce((a,x)=>a+x.price,0);
+  const imeis=billSales.map(x=>x.imei).filter(Boolean);
+  $("billbox").innerHTML=`
+  <div style="text-align:center">
+    <div style="font-size:26px;font-weight:800;letter-spacing:.5px">FALCON MOBILES</div>
+    <div style="font-size:20px;font-weight:700">فالكون موبايلز</div>
+    <div style="font-size:13px;color:#444;margin-top:4px">Mobile Phones &amp; Accessories · هواتف وإكسسوارات<br>Fahaheel, Kuwait · الفحيحيل، الكويت | Tel: 56508262</div>
+    <div style="margin-top:14px;font-size:18px;font-weight:800;letter-spacing:1px">SALES INVOICE</div>
+    <div style="font-size:16px;font-weight:700">فاتورة مبيعات</div>
+  </div>
+  <hr style="border:none;border-top:2px dashed #111;margin:14px 0">
+  <div style="font-size:14px;line-height:1.7">
+    <div style="display:flex;justify-content:space-between"><span>Bill No: <b>${billNo(billSales)}</b></span><span style="font-weight:700">رقم الفاتورة</span></div>
+    <div style="display:flex;justify-content:space-between"><span>Date: ${d.toLocaleDateString("en-GB")} · ${d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</span><span style="font-weight:700">التاريخ</span></div>
+    ${s0.cname?`<div style="display:flex;justify-content:space-between"><span>Customer: ${esc(s0.cname)}</span><span style="font-weight:700">الزبون</span></div>`:""}
+    ${s0.cphone?`<div style="display:flex;justify-content:space-between"><span>Phone: ${esc(s0.cphone)}</span><span style="font-weight:700">الهاتف</span></div>`:""}
+  </div>
+  <hr style="border:none;border-top:2px dashed #111;margin:14px 0">
+  <table style="width:100%;border-collapse:collapse;font-size:14px">
+    <tr><th style="text-align:left;border-bottom:2px solid #111;padding:6px 2px">Item<br><span style="font-size:12px">الصنف</span></th><th style="text-align:right;border-bottom:2px solid #111;padding:6px 2px">Qty<br><span style="font-size:12px">الكمية</span></th><th style="text-align:right;border-bottom:2px solid #111;padding:6px 2px">Price<br><span style="font-size:12px">السعر</span></th><th style="text-align:right;border-bottom:2px solid #111;padding:6px 2px">Amount<br><span style="font-size:12px">المبلغ</span></th></tr>
+    <tr><td style="padding:10px 2px">${esc(s0.name)}<div style="font-size:13px;color:#333">${esc(arName(s0.name))}</div>${imeis.length?`<div style="font-size:12px;color:#555">IMEI: ${esc(imeis.join(", "))}</div>`:""}</td><td style="text-align:right;padding:10px 2px">${qty}</td><td style="text-align:right;padding:10px 2px">${s0.price.toFixed(3)}</td><td style="text-align:right;padding:10px 2px">${total.toFixed(3)}</td></tr>
+  </table>
+  <div style="display:flex;justify-content:space-between;font-size:19px;font-weight:800;margin-top:12px;border-top:2px solid #111;padding-top:10px"><span>TOTAL <span style="font-size:16px">المجموع</span></span><span>KWD ${total.toFixed(3)}</span></div>
+  <hr style="border:none;border-top:2px dashed #111;margin:14px 0">
+  <div style="text-align:center;font-size:15px;font-weight:700;line-height:1.6">Thank you for shopping with us!<br>شكراً لتسوقكم معنا</div>
+  <div style="text-align:center;font-size:12px;color:#555;margin-top:8px">Please keep this bill for warranty.<br>يرجى الاحتفاظ بهذه الفاتورة للضمان</div>`;
+  if(!$("bd").open)$("bd").showModal();
+}
+function billCanvas(){
+  const s0=billSales[0],d=new Date(s0.ts),qty=billSales.length,total=billSales.reduce((a,x)=>a+x.price,0);
+  const imeis=billSales.map(x=>x.imei).filter(Boolean);
+  const W=900,H=1180,c=document.createElement("canvas");c.width=W;c.height=H;
+  const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#111";x.textAlign="center";
+  let y=80;
+  const T=(t,size,bold,dy,col)=>{x.font=(bold?"800 ":"")+size+"px Arial";x.fillStyle=col||"#111";x.fillText(t,W/2,y);y+=dy};
+  T("FALCON MOBILES",52,true,58);T("فالكون موبايلز",40,true,48);
+  T("Mobile Phones & Accessories · هواتف وإكسسوارات",26,false,38,"#444");
+  T("Fahaheel, Kuwait · الفحيحيل، الكويت | Tel: 56508262",26,false,52,"#444");
+  T("SALES INVOICE",36,true,44);T("فاتورة مبيعات",32,true,30);
+  const dash=()=>{x.strokeStyle="#111";x.lineWidth=3;x.setLineDash([10,8]);x.beginPath();x.moveTo(50,y);x.lineTo(W-50,y);x.stroke();x.setLineDash([]);y+=42};
+  const row=(l,r)=>{x.font="28px Arial";x.fillStyle="#111";x.textAlign="left";x.fillText(l,50,y);x.textAlign="right";x.font="700 28px Arial";x.fillText(r,W-50,y);x.textAlign="center";y+=42};
+  dash();
+  row("Bill No: "+billNo(billSales),"رقم الفاتورة");
+  row("Date: "+d.toLocaleDateString("en-GB")+" "+d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}),"التاريخ");
+  if(s0.cname)row("Customer: "+s0.cname,"الزبون");
+  if(s0.cphone)row("Phone: "+s0.cphone,"الهاتف");
+  dash();
+  x.font="700 26px Arial";x.textAlign="left";x.fillText("Item · الصنف",50,y);
+  x.textAlign="right";x.fillText("Qty · الكمية",560,y);x.fillText("Amount · المبلغ",W-50,y);y+=16;
+  x.strokeStyle="#111";x.lineWidth=3;x.beginPath();x.moveTo(50,y);x.lineTo(W-50,y);x.stroke();y+=52;
+  x.textAlign="left";x.font="30px Arial";x.fillText(s0.name.slice(0,34),50,y);
+  x.textAlign="right";x.fillText(String(qty),560,y);x.fillText(total.toFixed(3),W-50,y);y+=44;
+  x.textAlign="left";x.font="28px Arial";x.fillStyle="#333";x.fillText(arName(s0.name).slice(0,40),50,y);y+=40;
+  if(imeis.length){x.font="24px Arial";x.fillStyle="#555";x.fillText("IMEI: "+imeis.join(", "),50,y);y+=40}
+  x.strokeStyle="#111";x.beginPath();x.moveTo(50,y);x.lineTo(W-50,y);x.stroke();y+=58;
+  x.textAlign="left";x.font="800 38px Arial";x.fillStyle="#111";x.fillText("TOTAL · المجموع",50,y);
+  x.textAlign="right";x.fillText("KWD "+total.toFixed(3),W-50,y);x.textAlign="center";y+=30;
+  dash();
+  T("Thank you for shopping with us!",30,true,42);T("شكراً لتسوقكم معنا",30,true,52);
+  T("Please keep this bill for warranty.",24,false,36,"#555");T("يرجى الاحتفاظ بهذه الفاتورة للضمان",24,false,30,"#555");
+  return c;
+}
+function billFile(){return new Promise(res=>billCanvas().toBlob(b=>res(new File([b],"Falcon-Bill-"+billNo(billSales)+".png",{type:"image/png"})),"image/png"))}
+$("bclose").onclick=()=>$("bd").close();
+$("bdl").onclick=async()=>{const f=await billFile();const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove()};
+$("bshare").onclick=async()=>{
+  const f=await billFile();
+  try{
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:"Falcon Mobiles Bill"});return}
+    throw 0;
+  }catch(e){
+    if(e&&e.name==="AbortError")return;
+    const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=f.name;document.body.appendChild(a);a.click();a.remove();
+    toast("Bill downloaded. Share it from Downloads.");
+  }
+};
+
 $("sdc").onclick=()=>$("sd").close();
 $("sdok").onclick=()=>{
   const it=items.find(i=>i.id===sellId);if(!it)return;
@@ -850,8 +945,8 @@ $("sdok").onclick=()=>{
   const n=im?1:Math.floor(parseFloat($("sn").value)||0);
   if(n<1||n>it.qty){$("sderr").textContent="Quantity must be between 1 and "+it.qty+".";return}
   const cn=$("cn").value.trim(),cp=$("cp").value.trim();
-  for(let k=0;k<n;k++)sell(it,im?$("sdi").value:"",price,cn,cp);
-  $("sd").close();
+  const made=[];for(let k=0;k<n;k++)made.push(sell(it,im?$("sdi").value:"",price,cn,cp));
+  $("sd").close();openBill(made);
 };
 function openSales(){
   const v=sales.filter(s=>s.ts>=td());
