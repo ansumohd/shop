@@ -142,11 +142,15 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="vv" hidden>
 <div class="tools"><input id="vq" type="search" placeholder="Search sales by name / code / IMEI" aria-label="Search sales"><select id="vp" aria-label="Period"><option value="today">Today</option><option value="week">Last 7 days</option><option value="month">This month</option><option value="all">All time</option></select></div>
 <div class="tools"><button id="vm1" class="p">Summary</button><button id="vm2">All sales</button></div>
+<div class="tools" style="flex-wrap:wrap"><button id="spdfToday">Today</button><button id="spdfMonth">This Month</button><button id="spdfAll">All Sales</button></div>
+<div class="tools" style="flex-wrap:wrap"><label style="font-size:13px">From <input id="spdfFrom" type="date"></label><label style="font-size:13px">To <input id="spdfTo" type="date"></label><button id="spdfDl" class="p">Download Sales PDF</button></div>
 <div id="vt" class="sub" style="margin-bottom:8px"></div>
 <div id="vl"></div>
 </div>
 <div id="vb" hidden>
 <div class="tools"><input id="bq" type="search" placeholder="Search purchases by name / code / IMEI" aria-label="Search purchases"><select id="bp" aria-label="Period"><option value="today">Today</option><option value="week">Last 7 days</option><option value="month">This month</option><option value="all">All time</option></select></div>
+<div class="tools" style="flex-wrap:wrap"><select id="vpdfVendor" aria-label="Vendor"><option value="">Select Vendor</option></select><button id="vpdfAll">All Purchases</button></div>
+<div class="tools" style="flex-wrap:wrap"><label style="font-size:13px">From <input id="vpdfFrom" type="date"></label><label style="font-size:13px">To <input id="vpdfTo" type="date"></label><button id="vpdfDl" class="p">Download Vendor PDF</button></div>
 <div id="bt" class="sub" style="margin-bottom:8px"></div>
 <div id="bl"></div>
 </div>
@@ -243,12 +247,19 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">3.0</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">3.1</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#3dff8f">Ansar</b></div>
 </div></div></dialog>
+<dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
+<div id="imdselwrap" hidden><label for="imdsel">Select IMEI</label><select id="imdsel"></select></div>
+<div id="imdinwrap"><label for="imdin">Scan / type IMEI *</label><input id="imdin" inputmode="numeric" autocomplete="off" placeholder="15-16 digit IMEI">
+<button id="imdscan" type="button" style="margin-top:6px">📷 Scan IMEI</button></div>
+<div id="imderr" class="sub" style="color:var(--bad);margin-top:8px;min-height:20px"></div>
+<div class="acts"><button id="imdc">Cancel</button><span class="sp"></span><button id="imdok" class="p">Confirm</button></div></dialog>
 <dialog id="hd"><h2 id="hdt" style="margin:0 0 4px;font-size:18px">Who is taking it?</h2><div class="sub" id="hds"></div>
 <div id="hdn" style="margin-top:12px"></div>
 <div style="display:flex;gap:8px;margin-top:4px"><input id="hdnew" placeholder="New name" autocomplete="off" style="flex:1;min-width:0"><button id="hdadd" style="background:#f59e0b;border-color:#f59e0b;color:#fff;font-weight:800;padding:0 18px">Add</button></div>
+<div id="hdimwrap" hidden><label for="hdim" style="color:var(--bad);font-weight:700">IMEI (mandatory) *</label><select id="hdim"></select></div>
 <div id="hderr" class="sub" style="color:var(--bad);margin-top:8px;min-height:20px"></div>
 <div class="acts"><button id="hdc">Cancel</button></div></dialog>
 <dialog id="pd"><h2 style="margin:0 0 8px;font-size:18px">Purchase (add stock)</h2>
@@ -308,7 +319,7 @@ return `<div class="row srow ${s}">
 </div></div>`}).join("")
   :`<div class="empty">${items.length?"No items found. Try a different search.":"No items yet. Tap “Purchase” below, then “New product”, to add your first item."}</div>`;
   if(view==="v")renderSales();
-  if(view==="b")renderBuys();
+  if(view==="b"){fillVendorPdf();renderBuys()}
 }
 $("list").addEventListener("click",e=>{
   const t=e.target.closest("[data-m],[data-p],[data-d],[data-e],[data-hp],[data-hd]");if(!t)return;
@@ -316,9 +327,9 @@ $("list").addEventListener("click",e=>{
   const it=items.find(i=>i.id===(t.dataset.m||t.dataset.p||t.dataset.d||t.dataset.hp||t.dataset.hd));
   if(t.dataset.hp)return openHold(it,"out");
   if(t.dataset.hd)return openHold(it,"in");
-  const hasIm=(it.imeis||[]).length>0;
-  if(t.dataset.d){if(hasIm)return openForm(it.id);it.qty=Math.max(0,it.qty-1);W("items",it);render();return}
-  if(t.dataset.p){it.qty=(it.qty||0)+1;W("items",it);render();return}
+  const needIm=it.cat==="Phone"||(it.imeis||[]).length>0;
+  if(t.dataset.d){if(needIm)return openImDlg(it,"minus");it.qty=Math.max(0,it.qty-1);W("items",it);render();return}
+  if(t.dataset.p){if(needIm)return openImDlg(it,"plus");it.qty=(it.qty||0)+1;W("items",it);render();return}
   if(it.qty<=0)return;
   openSellDlg(it);
 });
@@ -392,6 +403,133 @@ $("pdfb").onclick=()=>{
   sy("PDF ready: "+cat+" ("+list.length+" items).");
 };
 
+
+// ---- IMEI mandatory stock +/- ----
+let imId=null,imMode="plus";
+function openImDlg(it,mode){
+  imId=it.id;imMode=mode;
+  $("imdt").textContent=mode==="plus"?"Add stock - IMEI (mandatory)":"Remove stock - IMEI (mandatory)";
+  $("imds").textContent=it.name+" · Stock "+it.qty;
+  $("imderr").textContent="";$("imdin").value="";
+  const sel=mode==="minus";
+  $("imdselwrap").hidden=!sel;$("imdinwrap").hidden=sel;
+  if(sel)$("imdsel").innerHTML=(it.imeis||[]).length?(it.imeis||[]).map(x=>`<option>${esc(x)}</option>`).join(""):'<option value="">No IMEI in stock</option>';
+  $("imd").showModal();if(!sel)setTimeout(()=>$("imdin").focus(),60);
+}
+$("imdc").onclick=()=>$("imd").close();
+$("imdscan").onclick=()=>openScan(t=>{if(/^\d{15,16}$/.test(t)){$("imdin").value=t;return "IMEI: "+t}return "Not a valid IMEI: "+t});
+$("imdok").onclick=()=>{
+  const it=items.find(i=>i.id===imId);if(!it)return;
+  it.imeis=it.imeis||[];
+  if(imMode==="plus"){
+    const v=$("imdin").value.trim();
+    if(!/^\d{15,16}$/.test(v)){$("imderr").textContent="IMEI is mandatory (15-16 digits).";return}
+    if(items.some(i=>(i.imeis||[]).includes(v))){$("imderr").textContent="This IMEI is already in stock.";return}
+    it.imeis.push(v);it.qty=(it.qty||0)+1;
+  }else{
+    const v=$("imdsel").value;
+    if(!v||!it.imeis.includes(v)){$("imderr").textContent="Select an IMEI from stock.";return}
+    it.imeis=it.imeis.filter(x=>x!==v);it.qty=Math.max(0,it.qty-1);
+  }
+  W("items",it);render();$("imd").close();
+};
+// ---- Generic list PDF (navy/green, no prices) ----
+function listPdf(title,subtitle,rows,totalText,filename){
+  const clean=t=>String(t==null?"":t).replace(/[^\x20-\x7E]/g,"?").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
+  const pages=[];let ops=[],y=0;
+  const NAVY="0.055 0.086 0.125",GREEN="0.086 0.78 0.396",ACC="0.043 0.373 0.839",MUTE="0.365 0.42 0.478",WHITE="1 1 1",LIGHT="0.933 0.949 0.965";
+  const rect=(x,yy,w,h,c)=>ops.push(c+" rg "+x+" "+yy+" "+w+" "+h+" re f");
+  const line=(x1,yy,x2,c,w)=>ops.push(c+" RG "+(w||1)+" w "+x1+" "+yy+" m "+x2+" "+yy+" l S");
+  const text=(x,yy,size,bold,c,t)=>ops.push("BT /"+(bold?"F2":"F1")+" "+size+" Tf "+c+" rg "+x+" "+yy+" Td ("+clean(t)+") Tj ET");
+  function header(){
+    rect(0,732,595,110,NAVY);rect(0,726,595,6,GREEN);
+    text(45,790,26,true,WHITE,"FALCON MOBILES");
+    text(45,762,12,false,"0.63 0.71 0.78",subtitle);
+    const tw=title.length*9.5;text(Math.max(300,550-tw),790,17,true,GREEN,title.slice(0,26));
+    y=690;line(45,y,550,ACC,2.5);y-=30;
+  }
+  function newPage(){pages.push(ops.join("\n"));ops=[];header()}
+  header();
+  rows.forEach(r=>{
+    const need=22+(r.sub?r.sub.length*16:0)+14;
+    if(y-need<80)newPage();
+    text(45,y,12,false,MUTE,r.left||"");
+    text(130,y,13,true,NAVY,(r.main||"").slice(0,44));
+    if(r.right)text(470,y,12,false,MUTE,String(r.right).slice(0,18));
+    y-=19;
+    (r.sub||[]).forEach(t=>{text(130,y,11,false,MUTE,t.slice(0,64));y-=16});
+    y-=4;line(45,y,550,"0.902 0.922 0.949",1);y-=22;
+  });
+  if(y<110)newPage();
+  rect(45,y-34,505,44,LIGHT);text(60,y-18,13,true,NAVY,totalText);
+  pages.push(ops.join("\n"));
+  const objs=[];
+  objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
+  const kids=pages.map((_,ix)=>(5+ix*2)+" 0 R").join(" ");
+  objs[2]="<< /Type /Pages /Kids ["+kids+"] /Count "+pages.length+" >>";
+  objs[3]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>";
+  objs[4]="<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>";
+  pages.forEach((c,ix)=>{
+    objs[5+ix*2]="<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents "+(6+ix*2)+" 0 R >>";
+    objs[6+ix*2]="<< /Length "+c.length+" >>\nstream\n"+c+"\nendstream";
+  });
+  let pdf="%PDF-1.4\n";const off=[0];
+  for(let n=1;n<objs.length;n++){off[n]=pdf.length;pdf+=n+" 0 obj\n"+objs[n]+"\nendobj\n"}
+  const xref=pdf.length;
+  pdf+="xref\n0 "+objs.length+"\n0000000000 65535 f \n";
+  for(let n=1;n<objs.length;n++)pdf+=String(off[n]).padStart(10,"0")+" 00000 n \n";
+  pdf+="trailer\n<< /Size "+objs.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
+  const a=document.createElement("a");
+  a.href=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"}));
+  a.download=filename;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+const dstr=ts=>new Date(ts).toLocaleDateString("en-GB");
+function rangeOf(fromId,toId){
+  const f=$(fromId).value,t=$(toId).value;
+  return{from:f?new Date(f+"T00:00:00").getTime():0,to:t?new Date(t+"T23:59:59").getTime():Infinity,
+    label:(f?dstr(new Date(f+"T00:00:00").getTime()):"Start")+" - "+(t?dstr(new Date(t+"T00:00:00").getTime()):"Today")};
+}
+async function salesPdf(mode){
+  await loadAll();
+  let from=0,to=Infinity,label="All Sales";
+  const now=new Date();
+  if(mode==="today"){const d=new Date();d.setHours(0,0,0,0);from=d.getTime();label="Today "+dstr(from)}
+  else if(mode==="month"){from=new Date(now.getFullYear(),now.getMonth(),1).getTime();label="This Month"}
+  else if(mode==="range"){const r=rangeOf("spdfFrom","spdfTo");from=r.from;to=r.to;label=r.label}
+  const v=sales.filter(x=>x.ts>=from&&x.ts<=to).sort((a,b)=>b.ts-a.ts);
+  if(!v.length){sy("No sales in this period.");return}
+  listPdf("Sales List","Sales - "+label,v.map(x=>({left:"#"+(x.code||""),main:x.name,right:dstr(x.ts),
+    sub:[x.imei?"IMEI: "+x.imei:null,(x.cname||x.cphone)?"Customer: "+(x.cname||"")+(x.cphone?" "+x.cphone:""):null].filter(Boolean)})),
+    "Total sold: "+v.length+" items","falcon-sales-"+label.replace(/[^A-Za-z0-9]+/g,"-")+".pdf");
+  sy("Sales PDF ready ("+v.length+" items).");
+}
+$("spdfToday").onclick=()=>salesPdf("today");
+$("spdfMonth").onclick=()=>salesPdf("month");
+$("spdfAll").onclick=()=>salesPdf("all");
+$("spdfDl").onclick=()=>salesPdf("range");
+function fillVendorPdf(){
+  const cur=$("vpdfVendor").value;
+  $("vpdfVendor").innerHTML='<option value="">Select Vendor</option>'+vendorNames().map(n=>`<option>${esc(n)}</option>`).join("");
+  if(cur)$("vpdfVendor").value=cur;
+}
+async function vendorPdf(mode){
+  const vn=$("vpdfVendor").value;
+  if(!vn){sy("Select a vendor first.");$("vpdfVendor").focus();return}
+  await loadAllB();
+  let from=0,to=Infinity,label="All Purchases";
+  if(mode==="range"){const r=rangeOf("vpdfFrom","vpdfTo");from=r.from;to=r.to;label=r.label}
+  const v=buys.filter(b=>(b.vendor||"").trim()===vn&&b.ts>=from&&b.ts<=to).sort((a,b)=>b.ts-a.ts);
+  if(!v.length){sy("No purchases from "+vn+" in this period.");return}
+  const units=v.reduce((a,b)=>a+(b.qty||0),0);
+  listPdf(vn,"Vendor Purchases - "+label,v.map(b=>({left:"#"+(b.code||""),main:b.name+" x "+b.qty,right:dstr(b.ts),
+    sub:(b.imeis||[]).map(x=>"IMEI: "+x)})),
+    "Total: "+units+" units from "+vn,"falcon-vendor-"+vn.replace(/[^A-Za-z0-9]+/g,"-")+".pdf");
+  sy("Vendor PDF ready: "+vn+" ("+units+" units).");
+}
+$("vpdfAll").onclick=()=>vendorPdf("all");
+$("vpdfDl").onclick=()=>vendorPdf("range");
+
 let holdId=null,holdMode="out";
 function holdNames(){const s=new Set();items.forEach(i=>{(i.holdNames||[]).forEach(n=>s.add(n));(i.holds||[]).forEach(h=>s.add(h.name))});return[...s].sort((a,b)=>a.localeCompare(b))}
 function openHold(it,mode){
@@ -399,6 +537,12 @@ function openHold(it,mode){
   $("hdt").textContent=mode==="out"?"Who is taking it?":"Who returned it?";
   $("hds").textContent=it.name+" · Stock "+it.qty+" · Hold "+(it.holds||[]).length;
   $("hdnew").value="";$("hderr").textContent="";
+  const needIm=it.cat==="Phone"||(it.imeis||[]).length>0||(it.holds||[]).some(h=>h.imei);
+  $("hdimwrap").hidden=!needIm;
+  if(needIm){
+    const opts=mode==="out"?(it.imeis||[]):[...new Set((it.holds||[]).map(h=>h.imei).filter(Boolean))];
+    $("hdim").innerHTML=opts.length?opts.map(x=>`<option>${esc(x)}</option>`).join(""):'<option value="">No IMEI available</option>';
+  }
   const names=mode==="out"?holdNames():[...new Set((it.holds||[]).map(h=>h.name))];
   $("hdn").innerHTML=names.length?names.map(n=>`<button class="hname" data-hn="${esc(n)}">${esc(n)}</button>`).join(""):'<div class="sub" style="margin-bottom:8px">No names yet — add a new name below.</div>';
   $("hd").showModal();
@@ -406,14 +550,22 @@ function openHold(it,mode){
 function pickHold(name){
   const it=items.find(i=>i.id===holdId);if(!it||!name)return;
   it.holds=it.holds||[];it.holdNames=it.holdNames||[];
+  const needIm=it.cat==="Phone"||(it.imeis||[]).length>0||it.holds.some(h=>h.imei);
+  const him=needIm?$("hdim").value:"";
+  if(needIm&&!him){$("hderr").textContent="IMEI is mandatory.";return}
+  it.imeis=it.imeis||[];
   if(holdMode==="out"){
     if(it.qty<1){$("hderr").textContent="No stock to give on hold.";return}
-    it.qty-=1;it.holds.push({name,ts:Date.now()});
+    if(him&&!it.imeis.includes(him)){$("hderr").textContent="Select an IMEI from stock.";return}
+    if(him)it.imeis=it.imeis.filter(x=>x!==him);
+    it.qty-=1;it.holds.push({name,imei:him||"",ts:Date.now()});
     if(!it.holdNames.includes(name))it.holdNames.push(name);
   }else{
-    const ix=it.holds.findIndex(h=>h.name===name);
-    if(ix<0){$("hderr").textContent=name+" has nothing on hold.";return}
+    const ix=it.holds.findIndex(h=>h.name===name&&(!him||h.imei===him));
+    if(ix<0){$("hderr").textContent=name+" has nothing on hold with this IMEI.";return}
+    const back=it.holds[ix].imei;
     it.holds.splice(ix,1);it.qty+=1;
+    if(back&&!it.imeis.includes(back))it.imeis.push(back);
   }
   W("items",it);render();$("hd").close();
 }
