@@ -211,6 +211,9 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div class="acts"><span class="sp"></span><button id="sdc">Cancel</button><button id="sdok" class="p" disabled>Record sale</button></div></dialog>
 <dialog id="bd" style="max-width:440px;width:94vw"><div id="billbox" style="background:#fff;color:#111;border-radius:12px;padding:20px 18px;font-family:Arial,sans-serif"></div>
 <div class="acts" style="gap:8px"><button id="bshare" class="p" style="background:#16c765">Share Bill</button><button id="bdl">Download</button><span class="sp"></span><button id="bclose">Close</button></div></dialog>
+<dialog id="pd" style="max-width:560px;width:96vw"><h2 id="pdt" style="margin:0 0 8px;font-size:18px">PDF Preview</h2>
+<iframe id="pdf" style="width:100%;height:62vh;border:1px solid #ccc;border-radius:8px;background:#fff"></iframe>
+<div class="acts" style="gap:8px"><button id="pshare" class="p" style="background:#16c765">Share PDF</button><button id="pdl">Download</button><span class="sp"></span><button id="pclose">Close</button></div></dialog>
 <dialog id="sl"><h2 style="margin:0 0 6px;font-size:18px">Today’s sales</h2><div id="slb"></div>
 <div class="acts"><span class="sp"></span><button id="slc">Close</button></div></dialog>
 <dialog id="sc"><h2 id="sct" style="margin:0 0 6px;font-size:18px">Scan IMEI barcode</h2>
@@ -247,7 +250,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">3.1</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">3.2</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#3dff8f">Ansar</b></div>
 </div></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
@@ -394,12 +397,7 @@ $("pdfb").onclick=()=>{
   pdf+="xref\n0 "+objs.length+"\n0000000000 65535 f \n";
   for(let n=1;n<objs.length;n++)pdf+=String(off[n]).padStart(10,"0")+" 00000 n \n";
   pdf+="trailer\n<< /Size "+objs.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
-  const blob=new Blob([pdf],{type:"application/pdf"});
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(blob);
-  a.download="falcon-stock-"+cat.replace(/[^A-Za-z0-9]+/g,"-")+"-"+date.replace(/\//g,"-")+".pdf";
-  document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  showPdf(new Blob([pdf],{type:"application/pdf"}),"falcon-stock-"+cat.replace(/[^A-Za-z0-9]+/g,"-")+"-"+date.replace(/\//g,"-")+".pdf","Stock PDF - "+cat);
   sy("PDF ready: "+cat+" ("+list.length+" items).");
 };
 
@@ -434,6 +432,27 @@ $("imdok").onclick=()=>{
   W("items",it);render();$("imd").close();
 };
 // ---- Generic list PDF (navy/green, no prices) ----
+let pdfBlob=null,pdfName="falcon.pdf",pdfUrl="";
+function showPdf(blob,filename,title){
+  pdfBlob=blob;pdfName=filename;
+  if(pdfUrl)URL.revokeObjectURL(pdfUrl);
+  pdfUrl=URL.createObjectURL(blob);
+  $("pdt").textContent=title||"PDF Preview";
+  $("pdf").src=pdfUrl;
+  if(!$("pd").open)$("pd").showModal();
+}
+$("pclose").onclick=()=>$("pd").close();
+$("pdl").onclick=()=>{
+  const a=document.createElement("a");a.href=pdfUrl;a.download=pdfName;
+  document.body.appendChild(a);a.click();a.remove();
+};
+$("pshare").onclick=async()=>{
+  try{
+    const f=new File([pdfBlob],pdfName,{type:"application/pdf"});
+    if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:pdfName});return}
+  }catch(e){if(e&&e.name==="AbortError")return}
+  $("pdl").click();
+};
 function listPdf(title,subtitle,rows,totalText,filename){
   const clean=t=>String(t==null?"":t).replace(/[^\x20-\x7E]/g,"?").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
   const pages=[];let ops=[],y=0;
@@ -479,10 +498,7 @@ function listPdf(title,subtitle,rows,totalText,filename){
   pdf+="xref\n0 "+objs.length+"\n0000000000 65535 f \n";
   for(let n=1;n<objs.length;n++)pdf+=String(off[n]).padStart(10,"0")+" 00000 n \n";
   pdf+="trailer\n<< /Size "+objs.length+" /Root 1 0 R >>\nstartxref\n"+xref+"\n%%EOF";
-  const a=document.createElement("a");
-  a.href=URL.createObjectURL(new Blob([pdf],{type:"application/pdf"}));
-  a.download=filename;document.body.appendChild(a);a.click();a.remove();
-  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  showPdf(new Blob([pdf],{type:"application/pdf"}),filename,title+" - "+subtitle);
 }
 const dstr=ts=>new Date(ts).toLocaleDateString("en-GB");
 function rangeOf(fromId,toId){
@@ -1169,12 +1185,12 @@ function pickCode(r,vh){
   return c.length?String(c[0].rawValue):null;
 }
 async function startWasmScan(){
-  const wasmOK=!!(window.BarcodeDetectionAPI&&window.BarcodeDetectionAPI.BarcodeDetector);
-  const Det=wasmOK?window.BarcodeDetectionAPI.BarcodeDetector:window.BarcodeDetector;
+  const wasmOK=IOS&&!!(window.BarcodeDetectionAPI&&window.BarcodeDetectionAPI.BarcodeDetector);
+  const Det=wasmOK?window.BarcodeDetectionAPI.BarcodeDetector:(window.BarcodeDetector||(window.BarcodeDetectionAPI&&window.BarcodeDetectionAPI.BarcodeDetector));
   const engine=wasmOK?"wasm":"native";
   const fm=["code_128","code_39","code_93","ean_13","ean_8","itf","codabar"];
   let det;try{det=new Det({formats:fm})}catch(e){det=new Det()}
-  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080}},audio:false});
+  const stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920},height:{ideal:1080},advanced:[{focusMode:"continuous"}]},audio:false});
   const wrap=document.createElement("div");
   wrap.style.cssText="position:relative;overflow:hidden;border-radius:8px";
   const v=document.createElement("video");
@@ -1184,7 +1200,9 @@ async function startWasmScan(){
   wrap.appendChild(v);wrap.appendChild(box);
   $("scv").innerHTML="";$("scv").appendChild(wrap);
   scStream=stream;
+  v.onclick=()=>{try{stream.getVideoTracks()[0].applyConstraints({advanced:[{focusMode:"continuous"}]})}catch(e){}};
   await v.play();
+  $("scm").textContent=HINT+" (reader: "+engine+")";
   let busy=false,errs=0,frames=0;
   scTimer=setInterval(async()=>{
     if(busy||v.readyState<2)return;
