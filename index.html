@@ -250,7 +250,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">3.5</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">3.6</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#3dff8f">Ansar</b></div>
 </div></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
@@ -350,14 +350,13 @@ $("pdfb").onclick=()=>{
   const line=(x1,yy,x2,c,w)=>ops.push(c+" RG "+(w||1)+" w "+x1+" "+yy+" m "+x2+" "+yy+" l S");
   const text=(x,yy,size,bold,c,t)=>ops.push("BT /"+(bold?"F2":"F1")+" "+size+" Tf "+c+" rg "+x+" "+yy+" Td ("+clean(t)+") Tj ET");
   function header(){
-    rect(0,732,595,110,NAVY);rect(0,726,595,6,GREEN);
-    text(45,790,26,true,WHITE,"FALCON MOBILES");
-    text(45,762,12,false,"0.63 0.71 0.78","Stock List - "+date);
-    const cw=cat.length*9.5;text(550-cw,790,17,true,GREEN,cat);
-    y=685;
-    text(45,y,20,true,NAVY,cat);y-=12;line(45,y,550,ACC,2.5);y-=28;
-    text(45,y,11,true,MUTE,"Code");text(115,y,11,true,MUTE,"Item");text(445,y,11,true,MUTE,"Stock");text(505,y,11,true,MUTE,"Hold");
-    y-=10;line(45,y,550,"0.847 0.878 0.91",1);y-=26;
+    rect(0,778,595,64,NAVY);rect(0,774,595,4,GREEN);
+    text(36,812,20,true,WHITE,"FALCON MOBILES");
+    text(36,790,11,true,GREEN,cat.slice(0,40));
+    text(430,790,10,false,"0.63 0.71 0.78","Stock List - "+date);
+    y=752;
+    text(36,y,10,true,MUTE,"Code");text(92,y,10,true,MUTE,"Item");text(452,y,10,true,MUTE,"Stock");text(512,y,10,true,MUTE,"Hold");
+    y-=8;line(36,y,559,"0.847 0.878 0.91",0.8);y-=16;
   }
   function newPage(){pages.push(ops.join("\n"));ops=[];header()}
   header();
@@ -366,19 +365,19 @@ $("pdfb").onclick=()=>{
     const hs=i.holds||[];totStock+=i.qty;totHold+=hs.length;
     const hc={};hs.forEach(h=>hc[h.name]=(hc[h.name]||0)+1);
     const sub=[...(i.imeis||[]).map(x=>"IMEI: "+x),...Object.keys(hc).map(n=>"Hold: "+n+(hc[n]>1?" x"+hc[n]:""))];
-    const need=20+sub.length*16+16;
-    if(y-need<70)newPage();
-    text(45,y,12,false,MUTE,"#"+(i.code||""));
-    text(115,y,13,true,NAVY,i.name.slice(0,42));
-    text(458,y,13,true,INK,String(i.qty));
-    text(518,y,13,true,hs.length?ORANGE:INK,String(hs.length));
-    y-=19;
-    sub.forEach(t=>{text(115,y,11,false,MUTE,t.slice(0,60));y-=16});
-    y-=6;line(45,y,550,"0.902 0.922 0.949",1);y-=24;
+    const need=16+sub.length*13+8;
+    if(y-need<56)newPage();
+    text(36,y,11,true,NAVY,"#"+(i.code||""));
+    text(92,y,11.5,false,NAVY,i.name.slice(0,46));
+    text(462,y,13,true,"0.04 0.55 0.24",String(i.qty));
+    text(522,y,12,true,hs.length?ORANGE:MUTE,String(hs.length));
+    y-=14;
+    sub.forEach(t=>{text(92,y,9.5,false,MUTE,t.slice(0,64));y-=12});
+    y-=2;line(36,y,559,"0.902 0.922 0.949",0.7);y-=13;
   });
-  if(y<110)newPage();
-  rect(45,y-34,505,44,LIGHT);
-  text(60,y-18,13,true,NAVY,"Total items in stock: "+totStock+"   -   On hold: "+totHold);
+  if(y<84)newPage();
+  rect(36,y-28,523,36,LIGHT);
+  text(48,y-15,12,true,NAVY,"Total items in stock: "+totStock+"   -   On hold: "+totHold);
   pages.push(ops.join("\n"));
   // assemble PDF
   const objs=[];
@@ -446,21 +445,27 @@ function showPdf(blob,filename,title,html){
 }
 function rowsHtml(title,subtitle,rows,totalText){
   return '<div style="background:#0e1620;color:#fff;padding:12px;border-radius:6px"><b style="font-size:17px">FALCON MOBILES</b><div style="color:#2ee06f">'+esc(title)+'</div><div style="font-size:12px;opacity:.85">'+esc(subtitle)+'</div></div>'
-  +rows.map(r=>'<div style="padding:8px 2px;border-bottom:1px solid #ddd"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>'+esc(r.left||"")+'</b> '+esc(r.main||"").replace(/ x (\d+)/g,' <b style="font-size:17px">x $1</b>').replace(/Stock (\d+)/g,'<b style="font-size:17px">Stock $1</b>')+'</span><span style="white-space:nowrap">'+esc(r.right||"")+'</span></div>'
+  +rows.map(r=>'<div style="padding:8px 2px;border-bottom:1px solid #ddd"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>'+esc(r.left||"")+'</b> '+esc(r.main||"").replace(/ x (\d+)/g,' <b style="font-size:17px;color:#0a8c3c">x $1</b>').replace(/Stock (\d+)/g,'<b style="font-size:17px;color:#0a8c3c">Stock $1</b>')+'</span><span style="white-space:nowrap">'+esc(r.right||"")+'</span></div>'
   +(r.sub||[]).map(x=>'<div style="font-size:12px;color:#555;margin-left:14px">'+esc(x)+'</div>').join("")+'</div>').join("")
   +'<div style="margin-top:12px;background:#eef7f0;padding:10px;border-radius:6px"><b>'+esc(totalText||"")+'</b></div>';
 }
 $("pclose").onclick=()=>$("pdfd").close();
-$("pdl").onclick=()=>{
+function savePdfFile(){
+  if(window.AndroidBridge&&AndroidBridge.saveBase64){
+    const fr=new FileReader();
+    fr.onload=()=>{AndroidBridge.saveBase64(pdfName,fr.result);sy("PDF saved to Downloads: "+pdfName)};
+    fr.readAsDataURL(pdfBlob);return;
+  }
   const a=document.createElement("a");a.href=pdfUrl;a.download=pdfName;
   document.body.appendChild(a);a.click();a.remove();
-};
+}
+$("pdl").onclick=savePdfFile;
 $("pshare").onclick=async()=>{
   try{
     const f=new File([pdfBlob],pdfName,{type:"application/pdf"});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:pdfName});return}
   }catch(e){if(e&&e.name==="AbortError")return}
-  $("pdl").click();
+  savePdfFile();
 };
 function listPdf(title,subtitle,rows,totalText,filename){
   const clean=t=>String(t==null?"":t).replace(/[^\x20-\x7E]/g,"?").replace(/\\/g,"\\\\").replace(/\(/g,"\\(").replace(/\)/g,"\\)");
@@ -470,26 +475,28 @@ function listPdf(title,subtitle,rows,totalText,filename){
   const line=(x1,yy,x2,c,w)=>ops.push(c+" RG "+(w||1)+" w "+x1+" "+yy+" m "+x2+" "+yy+" l S");
   const text=(x,yy,size,bold,c,t)=>ops.push("BT /"+(bold?"F2":"F1")+" "+size+" Tf "+c+" rg "+x+" "+yy+" Td ("+clean(t)+") Tj ET");
   function header(){
-    rect(0,732,595,110,NAVY);rect(0,726,595,6,GREEN);
-    text(45,790,26,true,WHITE,"FALCON MOBILES");
-    text(45,762,12,false,"0.63 0.71 0.78",subtitle);
-    const tw=title.length*9.5;text(Math.max(300,550-tw),790,17,true,GREEN,title.slice(0,26));
-    y=690;line(45,y,550,ACC,2.5);y-=30;
+    rect(0,778,595,64,NAVY);rect(0,774,595,4,GREEN);
+    text(36,812,20,true,WHITE,"FALCON MOBILES");
+    text(36,790,11,true,GREEN,title.slice(0,40));
+    text(400,790,10,false,"0.63 0.71 0.78",subtitle.slice(0,34));
+    y=756;
   }
   function newPage(){pages.push(ops.join("\n"));ops=[];header()}
   header();
   rows.forEach(r=>{
-    const need=22+(r.sub?r.sub.length*16:0)+14;
-    if(y-need<80)newPage();
-    text(45,y,12,false,MUTE,r.left||"");
-    text(130,y,13,true,NAVY,(r.main||"").slice(0,44));
-    if(r.right)text(470,y,12,false,MUTE,String(r.right).slice(0,18));
-    y-=19;
-    (r.sub||[]).forEach(t=>{text(130,y,11,false,MUTE,t.slice(0,64));y-=16});
-    y-=4;line(45,y,550,"0.902 0.922 0.949",1);y-=22;
+    const need=16+(r.sub?r.sub.length*13:0)+8;
+    if(y-need<56)newPage();
+    text(36,y,11,true,NAVY,r.left||"");
+    const mm=String(r.main||"").match(/^(.*?)\s+x\s+(\d+)$/);
+    text(92,y,11.5,false,NAVY,(mm?mm[1]:r.main||"").slice(0,46));
+    if(mm)text(452,y,13,true,"0.04 0.55 0.24","x "+mm[2]);
+    if(r.right)text(492,y,10,false,MUTE,String(r.right).slice(0,14));
+    y-=14;
+    (r.sub||[]).forEach(t=>{text(92,y,9.5,false,MUTE,t.slice(0,64));y-=12});
+    y-=2;line(36,y,559,"0.902 0.922 0.949",0.7);y-=13;
   });
-  if(y<110)newPage();
-  rect(45,y-34,505,44,LIGHT);text(60,y-18,13,true,NAVY,totalText);
+  if(y<84)newPage();
+  rect(36,y-28,523,36,LIGHT);text(48,y-15,12,true,NAVY,totalText);
   pages.push(ops.join("\n"));
   const objs=[];
   objs[1]="<< /Type /Catalog /Pages 2 0 R >>";
