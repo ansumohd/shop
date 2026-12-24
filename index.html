@@ -250,7 +250,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">3.6</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">3.7</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#3dff8f">Ansar</b></div>
 </div></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
@@ -461,6 +461,11 @@ function savePdfFile(){
 }
 $("pdl").onclick=savePdfFile;
 $("pshare").onclick=async()=>{
+  if(window.AndroidBridge&&AndroidBridge.shareBase64){
+    const fr=new FileReader();
+    fr.onload=()=>AndroidBridge.shareBase64(pdfName,fr.result);
+    fr.readAsDataURL(pdfBlob);return;
+  }
   try{
     const f=new File([pdfBlob],pdfName,{type:"application/pdf"});
     if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f],title:pdfName});return}
@@ -1509,7 +1514,17 @@ function makeSupaDb(sb){
   catch(e){sy("Cloud setup error");return}
   const adapter=makeSupaDb(sb);
   $("sgo").hidden=false;
-  $("sgo").onclick=async()=>{try{await sb.auth.signOut()}catch(e){}location.reload()};
+  const hardOut=()=>{
+    try{sb.auth.signOut()}catch(e){}
+    try{Object.keys(localStorage).filter(k=>k.includes("supabase")||k.startsWith("sb-")).forEach(k=>localStorage.removeItem(k))}catch(e){}
+    try{sessionStorage.removeItem("falconSession")}catch(e){}
+    location.reload();
+  };
+  $("sgo").onclick=hardOut;
+  let idleT=null;
+  const armIdle=()=>{clearTimeout(idleT);idleT=setTimeout(()=>{if(db)hardOut()},10*60*1000)};
+  ["pointerdown","keydown","touchstart"].forEach(ev=>addEventListener(ev,armIdle,{passive:true}));
+  armIdle();
   li.addEventListener("cancel",e=>e.preventDefault());
   const doLogin=async()=>{
     $("lie").textContent="";
@@ -1520,12 +1535,17 @@ function makeSupaDb(sb){
   };
   setupSlide(doLogin);
   $("lip").addEventListener("keydown",e=>{if(e.key==="Enter")doLogin()});
-  const onSession=s=>{
-    if(s&&s.user){if(li.open)li.close();if(!db)startCloud(adapter,s.user.email||"")}
+  const onSession=(s,ev)=>{
+    if(s&&s.user){
+      let alive=false;try{alive=sessionStorage.getItem("falconSession")==="1"}catch(e){}
+      if(!alive&&ev!=="SIGNED_IN"){hardOut();return}
+      try{sessionStorage.setItem("falconSession","1")}catch(e){}
+      if(li.open)li.close();if(!db)startCloud(adapter,s.user.email||"")
+    }
     else if(!li.open)li.showModal();
   };
   sb.auth.getSession().then(r=>onSession(r.data&&r.data.session)).catch(()=>{if(!li.open)li.showModal()});
-  sb.auth.onAuthStateChange((ev,s)=>onSession(s));
+  sb.auth.onAuthStateChange((ev,s)=>onSession(s,ev));
 })();
 if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
 </script>
