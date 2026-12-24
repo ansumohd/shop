@@ -149,7 +149,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 </div>
 <div id="vb" hidden>
 <div class="tools"><input id="bq" type="search" placeholder="Search purchases by name / code / IMEI" aria-label="Search purchases"><select id="bp" aria-label="Period"><option value="today">Today</option><option value="week">Last 7 days</option><option value="month">This month</option><option value="all">All time</option></select></div>
-<div class="tools" style="flex-wrap:wrap"><select id="vpdfVendor" aria-label="Vendor"><option value="">Select Vendor</option></select><button id="vpdfAll">All Purchases</button></div>
+<div class="tools" style="flex-wrap:wrap"><select id="vpdfVendor" aria-label="Vendor"><option value="">Select Vendor</option></select><button id="vpdfAll">All Stock</button></div>
 <div class="tools" style="flex-wrap:wrap"><label style="font-size:13px">From <input id="vpdfFrom" type="date"></label><label style="font-size:13px">To <input id="vpdfTo" type="date"></label><button id="vpdfDl" class="p">Download Vendor PDF</button></div>
 <div id="bt" class="sub" style="margin-bottom:8px"></div>
 <div id="bl"></div>
@@ -519,13 +519,29 @@ async function vendorPdf(mode){
   await loadAllB();
   let from=0,to=Infinity,label="All Purchases";
   if(mode==="range"){const r=rangeOf("vpdfFrom","vpdfTo");from=r.from;to=r.to;label=r.label}
-  const v=buys.filter(b=>(b.vendor||"").trim()===vn&&b.ts>=from&&b.ts<=to).sort((a,b)=>b.ts-a.ts);
-  if(!v.length){sy("No purchases from "+vn+" in this period.");return}
-  const units=v.reduce((a,b)=>a+(b.qty||0),0);
-  listPdf(vn,"Vendor Purchases - "+label,v.map(b=>({left:"#"+(b.code||""),main:b.name+" x "+b.qty,right:dstr(b.ts),
-    sub:(b.imeis||[]).map(x=>"IMEI: "+x)})),
-    "Total: "+units+" units from "+vn,"falcon-vendor-"+vn.replace(/[^A-Za-z0-9]+/g,"-")+".pdf");
-  sy("Vendor PDF ready: "+vn+" ("+units+" units).");
+  const bought={};
+  buys.filter(b=>(b.vendor||"").trim()===vn&&b.ts>=from&&b.ts<=to).forEach(b=>{
+    const o=bought[b.iid]||(bought[b.iid]={qty:0,imeis:[],last:0});
+    o.qty+=b.qty||0;o.imeis.push(...(b.imeis||[]));o.last=Math.max(o.last,b.ts);
+  });
+  const rows=[];let units=0;
+  Object.keys(bought).forEach(id=>{
+    const it=items.find(i=>i.id===id);if(!it)return;
+    const holdIm=(it.holds||[]).map(h=>h.imei).filter(Boolean);
+    const present=new Set([...(it.imeis||[]),...holdIm]);
+    const remIm=[...new Set(bought[id].imeis.filter(x=>present.has(x)))];
+    const current=(it.qty||0)+(it.holds||[]).length;
+    let rem=bought[id].imeis.length?remIm.length:Math.min(current,bought[id].qty);
+    if(rem<=0)return;
+    units+=rem;
+    rows.push({left:"#"+(it.code||""),main:it.name+" x "+rem,right:dstr(bought[id].last),
+      sub:[...remIm.map(x=>"IMEI: "+x),...(it.holds||[]).filter(h=>remIm.includes(h.imei)).map(h=>"Hold: "+h.name+" ("+h.imei+")")]});
+  });
+  if(!rows.length){sy("No remaining stock from "+vn+" in this period.");return}
+  rows.sort((a,b)=>a.main.localeCompare(b.main));
+  listPdf(vn,"Vendor Remaining Stock - "+label,rows,
+    "Remaining: "+units+" units from "+vn,"falcon-vendor-stock-"+vn.replace(/[^A-Za-z0-9]+/g,"-")+".pdf");
+  sy("Vendor stock PDF ready: "+vn+" ("+units+" units remaining).");
 }
 $("vpdfAll").onclick=()=>vendorPdf("all");
 $("vpdfDl").onclick=()=>vendorPdf("range");
@@ -1097,8 +1113,8 @@ $("sdok").onclick=()=>{
   const n=im?1:Math.floor(parseFloat($("sn").value)||0);
   if(n<1||n>it.qty){$("sderr").textContent="Quantity must be between 1 and "+it.qty+".";return}
   const cn=$("cn").value.trim(),cp=$("cp").value.trim();
-  const made=[];for(let k=0;k<n;k++)made.push(sell(it,im?$("sdi").value:"",price,cn,cp));
-  $("sd").close();openBill(made);
+  for(let k=0;k<n;k++)sell(it,im?$("sdi").value:"",price,cn,cp);
+  $("sd").close();
 };
 function openSales(){
   const v=sales.filter(s=>s.ts>=td());
@@ -1206,7 +1222,7 @@ async function openScan(cb,auto,kind){
   $("sct").textContent=scKind==="serial"?"Scan EAN / product barcode":"Scan IMEI barcode";
   $("scm").textContent=(scKind==="serial"?"Hold the product barcode (EAN) in front of the camera.":HINT)+(IOS?" iPhone tip: you can also tap and hold inside the number box and choose “Scan Text”.":"");
   $("sc").showModal();
-  if(IOS&&window.BarcodeDetectionAPI){
+  if(window.BarcodeDetectionAPI||window.BarcodeDetector){
     try{
       await startWasmScan();
       clearTimeout(openScan.t);
