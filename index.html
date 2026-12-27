@@ -116,6 +116,18 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 .qty button[data-p],.qty button[data-hp]{background:#16aa50!important;color:#fff!important;border-color:#16aa50!important}
 .qty button[data-d],.qty button[data-hd]{background:#d72d37!important;color:#fff!important;border-color:#d72d37!important}
 #lie,#scm{color:#ff5a5a}
+/* Hume login (4.2) */
+#li{background:radial-gradient(600px 400px at 85% 0%,rgba(240,95,20,.35),transparent 60%),radial-gradient(500px 400px at 0% 45%,rgba(140,90,40,.28),transparent 60%),#0e0e0f}
+#li::before{background:radial-gradient(circle,rgba(240,95,20,.5),transparent 65%)}
+#li::after{background:radial-gradient(circle,rgba(120,70,35,.5),transparent 65%)}
+.li-brand span{color:#ff8c3c}
+.li-form{background:rgba(34,34,38,.82);border:1px solid rgba(255,255,255,.14);border-radius:28px;padding:22px 20px;backdrop-filter:blur(14px)}
+.li-field{border-radius:16px;background:rgba(255,255,255,.06)}
+.li-field:focus-within{border-color:#f05f14;box-shadow:0 0 0 3px rgba(240,95,20,.25)}
+#slide{background:#f05f14;height:62px;border-radius:31px}
+#slt{color:#fff}
+#sk{color:#f05f14;height:54px;border-radius:27px}
+.li-logo{width:92px;height:92px;margin:6px auto 14px;border:5px solid #f05f14;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:900;color:#fff;box-shadow:0 0 24px rgba(240,95,20,.55)}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script src="supabase-config.js"></script>
@@ -129,7 +141,6 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div class="stats">
 <div class="stat"><b id="sQty">0</b><span>Total items</span></div>
 <div class="stat"><b id="sVal">KWD 0.000</b><span>Stock value</span></div>
-<div class="stat low"><b id="sLow">0</b><span>Low / out of stock</span></div>
 <button class="stat" id="sToday" style="text-align:left;font:inherit"><b id="sSale">KWD 0.000</b><span>Today’s sales · profit <span id="sProfit">KWD 0.000</span></span></button>
 </div>
 <div class="tools" id="tabs"><button id="tbs" class="p">All Stock</button><button id="tbv">All Sales</button><button id="tbb">Purchases</button><button id="tbf">📷 Scan</button></div>
@@ -242,19 +253,19 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="ederr" class="sub" style="color:var(--bad);margin-top:8px"></div>
 <div class="acts"><span class="sp"></span><button id="edc">Cancel</button><button id="edok" class="p">Save</button></div></dialog>
 <dialog id="li"><div class="li-in">
-<div class="li-top"><svg class="li-phone" viewBox="0 0 120 220" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Mobile phone"><rect x="6" y="4" width="108" height="212" rx="22" fill="#10182e" stroke="#3dff8f" stroke-width="2.5"/><rect x="16" y="24" width="88" height="168" rx="12" fill="#0a2e1c"/><rect x="44" y="11" width="32" height="6" rx="3" fill="#3dff8f"/><circle cx="60" cy="66" r="24" fill="none" stroke="#3dff8f" stroke-width="3"/><path d="M48 66 L57 75 L74 55" fill="none" stroke="#3dff8f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><rect x="30" y="108" width="60" height="9" rx="4.5" fill="#ffffff" opacity=".9"/><rect x="38" y="126" width="44" height="8" rx="4" fill="#9aa6bb"/><rect x="28" y="148" width="64" height="24" rx="12" fill="#3dff8f"/><rect x="50" y="200" width="20" height="5" rx="2.5" fill="#9aa6bb"/></svg>
+<div class="li-top"><div class="li-logo">F</div>
 <div class="li-brand">FALCON <span>MOBILES</span></div>
 <div class="li-sub">Welcome back · Mobile Phones &amp; Accessories</div></div>
 <div class="li-form"><h2>Login</h2>
 <label class="li-sr" for="lim">Email</label>
-<div class="li-field"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#3dff8f" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><input id="lim" type="email" autocomplete="username" inputmode="email" placeholder="Email"></div>
+<div class="li-field"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff8c3c" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><input id="lim" type="email" autocomplete="username" inputmode="email" placeholder="Email"></div>
 <label class="li-sr" for="lip">Password</label>
-<div class="li-field"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#3dff8f" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="lip" type="password" autocomplete="current-password" placeholder="Password"></div>
+<div class="li-field"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#ff8c3c" stroke-width="2" aria-hidden="true"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><input id="lip" type="password" autocomplete="current-password" placeholder="Password"></div>
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">4.1</span></div>
-<div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#3dff8f">Ansar</b></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">4.2</span></div>
+<div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#ff8c3c">Ansar</b></div>
 </div></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
 <div id="imdselwrap" hidden><label for="imdsel">Select IMEI</label><select id="imdsel"></select></div>
@@ -310,7 +321,7 @@ function render(){
     .sort((a,b)=>a.name.localeCompare(b.name));
   $("sQty").textContent=items.reduce((s,i)=>s+i.qty,0);
   $("sVal").textContent=inr(items.reduce((s,i)=>s+iv(i),0));
-  $("sLow").textContent=items.filter(i=>st(i)).length;
+  
   const ts=sales.filter(s=>s.ts>=td());
   $("sSale").textContent=inr(ts.reduce((a,s)=>a+s.price,0));
   $("sProfit").textContent=inr(ts.reduce((a,s)=>a+s.price-s.cost,0));
@@ -651,6 +662,7 @@ $("save").onclick=()=>{
   if(dupIt){$("err").textContent="This IMEI is already in stock under "+dupIt.name+" (#"+dupIt.code+").";return}
   const sameModel=mo&&items.find(i=>i.id!==editId&&(i.model||"").toLowerCase()===mo.toLowerCase());
   if(sameModel){$("err").textContent="A product with this EAN / barcode already exists: "+sameModel.name+" (#"+sameModel.code+"). Use Purchase → Add stock for it.";return}
+  if($("fcat").value==="Phone"&&Math.floor(n("fqty"))>0&&im.length<Math.floor(n("fqty"))){$("err").textContent="IMEI is mandatory for phones: enter one IMEI for each phone.";return}
   const d={name,brand:$("fb").value.trim(),cat:$("fcat").value,cost:n("fcost"),price:n("fprice"),qty:Math.max(im.length,Math.floor(n("fqty"))),min:Math.floor(n("fmin")),imeis:im,model:mo,vendor:$("fv").value.trim()};
   let it=items.find(i=>i.id===editId);
   if(it)Object.assign(it,d);else{it={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),...d,code:nextCode()};items.push(it)}
@@ -676,8 +688,8 @@ function renderSR(){
 function pick(it){
   sellId=it.id;$("sr").hidden=true;$("sq").hidden=true;$("sf").hidden=false;
   $("sfn").textContent=it.name;$("sfs").textContent="#"+(it.code||"")+" · Stock "+it.qty;
-  const im=(it.imeis||[]).length>0;$("sim").hidden=!im;$("sqw").hidden=im;
-  if(im)$("sdi").innerHTML=it.imeis.map(x=>`<option>${esc(x)}</option>`).join("")+(it.qty>it.imeis.length?'<option value="">No IMEI (untracked unit)</option>':"");
+  const im=(it.imeis||[]).length>0||it.cat==="Phone";$("sim").hidden=!im;$("sqw").hidden=im;
+  if(im)$("sdi").innerHTML=(it.imeis||[]).map(x=>`<option>${esc(x)}</option>`).join("");
   $("sn").value=1;$("sdp").value=it.price||"";$("sdok").disabled=false;$("sderr").textContent="";
 }
 function pickNone(){sellId=null;$("sr").hidden=false;$("sq").hidden=false;$("sf").hidden=true;$("sdok").disabled=true;$("sderr").textContent=""}
@@ -722,6 +734,7 @@ $("rok").onclick=()=>{
   const badIm=im.filter(x=>!/^\d{15,16}$/.test(x));
   if(badIm.length){$("rerr").textContent="Not a valid IMEI (must be 15–16 digits): "+badIm.slice(0,3).join(", ");return}
   const vn=$("rv").value.trim();
+  if(it.cat==="Phone"&&!im.length){$("rerr").textContent="IMEI is mandatory for phones. Scan or type the IMEI.";return}
   if(!(q>0)){$("rerr").textContent="Enter the quantity (or IMEIs).";return}
   if(!(c>=0)){$("rerr").textContent="Enter the purchase cost.";return}
   const dup=im.find(x=>(it.imeis||[]).includes(x));
@@ -1153,7 +1166,8 @@ $("sdc").onclick=()=>$("sd").close();
 $("sdok").onclick=()=>{
   const it=items.find(i=>i.id===sellId);if(!it)return;
   const price=Math.max(0,parseFloat($("sdp").value)||0);
-  const im=(it.imeis||[]).length>0;
+  const im=(it.imeis||[]).length>0||it.cat==="Phone";
+  if(it.cat==="Phone"&&!$("sdi").value){$("sderr").textContent="IMEI is mandatory for phones. Select the IMEI to sell.";return}
   const n=im?1:Math.floor(parseFloat($("sn").value)||0);
   if(n<1||n>it.qty){$("sderr").textContent="Quantity must be between 1 and "+it.qty+".";return}
   const cn=$("cn").value.trim(),cp=$("cp").value.trim();
