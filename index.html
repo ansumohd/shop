@@ -128,7 +128,8 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 #slt{color:#fff}
 #sk{color:#f05f14;height:54px;border-radius:27px}
 .li-logo{width:92px;height:92px;margin:6px auto 14px;border:5px solid #f05f14;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:900;color:#fff;box-shadow:0 0 24px rgba(240,95,20,.55)}
-.sug{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.sug button{border-radius:16px;padding:6px 12px;font-size:13px}
+.sug{display:flex;flex-direction:column;gap:0;margin-top:6px;border:1px solid var(--line,#ccd);border-radius:12px;overflow:hidden;max-height:240px;overflow-y:auto;background:var(--card,#fff)}.sug button{border:0;border-radius:0;padding:12px 14px;font-size:15px;text-align:left;background:transparent}.sug button+button{border-top:1px solid var(--line,#e5e8ee)}
+#dlg label{color:#16aa50;font-weight:700}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script src="supabase-config.js"></script>
@@ -185,14 +186,14 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <label for="fn">Name (e.g. Redmi Note 13)</label><input id="fn" autocomplete="off">
 <div id="fsug"></div>
 <div class="g2">
-<div><label for="fb">Brand</label><input id="fb" autocomplete="off"><div id="bsug" class="sug"></div></div>
+<div><label for="fb">Brand</label><input id="fb" autocomplete="off"><div id="bsug" class="sug" hidden></div></div>
 <div><label for="fcat">Category</label><select id="fcat"></select></div>
 <div><label for="fcost">Cost price (KWD)</label><input id="fcost" type="number" min="0" inputmode="decimal"></div>
 <div><label for="fprice">Selling price (KWD)</label><input id="fprice" type="number" min="0" inputmode="decimal"></div>
 <div><label for="fqty">Stock quantity</label><input id="fqty" type="number" min="0" inputmode="numeric"></div>
 <div hidden><label for="fmin">Low-stock alert (qty)</label><input id="fmin" type="number" min="0" inputmode="numeric"></div>
 </div>
-<label for="fv">Vendor (optional)</label><input id="fv" list="vlist" autocomplete="off"><div id="vsug" class="sug"></div>
+<label for="fv">Vendor (optional)</label><input id="fv" list="vlist" autocomplete="off"><div id="vsug" class="sug" hidden></div>
 <label for="fim">IMEI numbers</label><textarea id="fim" rows="3"></textarea>
 <div class="sub" id="fimw" style="color:var(--warn)"></div>
 <button id="fscan" type="button" style="margin-top:6px">📷 Scan IMEI</button>
@@ -265,7 +266,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">4.4</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">4.5</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#ff8c3c">Ansar</b></div>
 </div></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
@@ -881,8 +882,13 @@ function sugChips(){
 }
 $("bsug").onclick=e=>{const t=e.target.closest("[data-b]");if(t){$("fb").value=t.dataset.b;$("bsug").hidden=true}};
 $("vsug").onclick=e=>{const t=e.target.closest("[data-v]");if(t){$("fv").value=t.dataset.v;$("vsug").hidden=true}};
-$("fb").onfocus=()=>{$("bsug").hidden=false};
-$("fv").onfocus=()=>{$("vsug").hidden=false};
+const sugFilter=(inp,box,attr)=>{const q=$(inp).value.trim().toLowerCase();let any=false;[...$(box).children].forEach(b=>{const show=!q||b.dataset[attr].toLowerCase().includes(q);b.hidden=!show;if(show)any=true});$(box).hidden=!any};
+$("fb").onfocus=()=>sugFilter("fb","bsug","b");
+$("fv").onfocus=()=>sugFilter("fv","vsug","v");
+$("fb").oninput=()=>sugFilter("fb","bsug","b");
+$("fv").oninput=()=>sugFilter("fv","vsug","v");
+$("fb").onblur=()=>setTimeout(()=>$("bsug").hidden=true,180);
+$("fv").onblur=()=>setTimeout(()=>$("vsug").hidden=true,180);
 $("ver").textContent="cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
 function imeiWarn(id,w){
   const b=$(id).value.split(/[\s,]+/).filter(Boolean).filter(x=>!/^\d{15,16}$/.test(x));
