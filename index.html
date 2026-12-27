@@ -265,7 +265,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">4.3</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">4.4</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#ff8c3c">Ansar</b></div>
 </div></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
@@ -879,8 +879,10 @@ function sugChips(){
   $("bsug").innerHTML=brands.map(n=>`<button type="button" data-b="${esc(n)}">${esc(n)}</button>`).join("");
   $("vsug").innerHTML=vendorNames().map(n=>`<button type="button" data-v="${esc(n)}">${esc(n)}</button>`).join("");
 }
-$("bsug").onclick=e=>{const t=e.target.closest("[data-b]");if(t)$("fb").value=t.dataset.b};
-$("vsug").onclick=e=>{const t=e.target.closest("[data-v]");if(t)$("fv").value=t.dataset.v};
+$("bsug").onclick=e=>{const t=e.target.closest("[data-b]");if(t){$("fb").value=t.dataset.b;$("bsug").hidden=true}};
+$("vsug").onclick=e=>{const t=e.target.closest("[data-v]");if(t){$("fv").value=t.dataset.v;$("vsug").hidden=true}};
+$("fb").onfocus=()=>{$("bsug").hidden=false};
+$("fv").onfocus=()=>{$("vsug").hidden=false};
 $("ver").textContent="cloud · "+(/iPhone|iPad|iPod/.test(navigator.userAgent)?"iPhone":/Android/.test(navigator.userAgent)?"Android":"other device");
 function imeiWarn(id,w){
   const b=$(id).value.split(/[\s,]+/).filter(Boolean).filter(x=>!/^\d{15,16}$/.test(x));
