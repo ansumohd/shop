@@ -130,6 +130,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 .li-logo{width:92px;height:92px;margin:6px auto 14px;border:5px solid #f05f14;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:48px;font-weight:900;color:#fff;box-shadow:0 0 24px rgba(240,95,20,.55)}
 .sug[hidden]{display:none!important}.sug{display:flex;flex-direction:column;gap:0;margin-top:6px;border:1px solid var(--line,#ccd);border-radius:12px;overflow:hidden;max-height:240px;overflow-y:auto;background:var(--card,#fff)}.sug button{border:0;border-radius:0;padding:12px 14px;font-size:15px;font-weight:700;text-align:left;background:transparent}.sug button:hover,.sug button:focus,.sug button:active{background:#005fdc;color:#fff}.sug button+button{border-top:1px solid var(--line,#e5e8ee)}
 #dlg label{color:#16aa50;font-weight:700}
+.ctrls{display:flex;justify-content:space-between;width:100%}
 </style>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html5-qrcode/2.3.8/html5-qrcode.min.js"></script>
 <script src="supabase-config.js"></script>
@@ -193,7 +194,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div><label for="fqty">Stock quantity</label><input id="fqty" type="number" min="0" inputmode="numeric"></div>
 <div hidden><label for="fmin">Low-stock alert (qty)</label><input id="fmin" type="number" min="0" inputmode="numeric"></div>
 </div>
-<label for="fv">Vendor (optional)</label><input id="fv" list="vlist" autocomplete="off"><div id="vsug" class="sug" hidden></div>
+<label for="fv">Vendor *</label><input id="fv" list="vlist" autocomplete="off"><div id="vsug" class="sug" hidden></div>
 <label for="fim">IMEI numbers</label><textarea id="fim" rows="3"></textarea>
 <div class="sub" id="fimw" style="color:var(--warn)"></div>
 <button id="fscan" type="button" style="margin-top:6px">📷 Scan IMEI</button>
@@ -240,7 +241,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <dialog id="rs"><h2 style="margin:0 0 4px;font-size:18px">Add stock (new purchase)</h2><div class="sub" id="rsn"></div>
 <div class="g2"><div id="rqw"><label for="rq">Quantity added</label><input id="rq" type="number" min="1" value="1" inputmode="numeric"></div>
 <div><label for="rc">Purchase cost each (KWD)</label><input id="rc" type="number" min="0" inputmode="decimal"></div>
-<div style="grid-column:1/-1"><label for="rv">Vendor (optional)</label><input id="rv" list="vlist" autocomplete="off"></div></div>
+<div style="grid-column:1/-1"><label for="rv">Vendor *</label><input id="rv" list="vlist" autocomplete="off"></div></div>
 <div id="rim"><label for="rim2">New IMEI numbers</label><textarea id="rim2" rows="3"></textarea>
 <div class="sub" id="rimw" style="color:var(--warn)"></div>
 <button id="rscan" type="button" style="margin-top:6px">📷 Scan IMEI</button></div>
@@ -266,7 +267,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">4.7</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">4.8</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#ff8c3c">Ansar</b></div>
 </div></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
@@ -655,6 +656,7 @@ $("cancel").onclick=()=>$("dlg").close();
 $("save").onclick=()=>{
   const name=$("fn").value.trim();
   if(!name){$("err").textContent="Enter the product name.";return}
+  if(!$("fv").value.trim()){$("err").textContent="Vendor is mandatory. Enter the vendor name.";return}
   const n=id=>Math.max(0,parseFloat($(id).value)||0);
   const im=[...new Set($("fim").value.split(/[\s,]+/).filter(Boolean))];
   const badIm=im.filter(x=>!/^\d{15,16}$/.test(x));
@@ -736,6 +738,7 @@ $("rok").onclick=()=>{
   const badIm=im.filter(x=>!/^\d{15,16}$/.test(x));
   if(badIm.length){$("rerr").textContent="Not a valid IMEI (must be 15–16 digits): "+badIm.slice(0,3).join(", ");return}
   const vn=$("rv").value.trim();
+  if(!vn){$("rerr").textContent="Vendor is mandatory. Enter the vendor name.";return}
   if(it.cat==="Phone"&&!im.length){$("rerr").textContent="IMEI is mandatory for phones. Scan or type the IMEI.";return}
   if(!(q>0)){$("rerr").textContent="Enter the quantity (or IMEIs).";return}
   if(!(c>=0)){$("rerr").textContent="Enter the purchase cost.";return}
