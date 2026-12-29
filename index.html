@@ -9,7 +9,7 @@
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
-:root{--bg:#f6f6f7;--card:#fff;--ink:#1a1a1a;--mute:#6d7175;--line:#e3e5e7;--acc:#008060;--accink:#fff;--warn:#b45309;--warnbg:#fdf0d8;--bad:#b42318;--badbg:#fde4e1;--ok:#0f7a4d;
+:root{--bg:#f5f7fa;--card:#fff;--ink:#192337;--mute:#6e7887;--line:#e1e6ee;--acc:#2563eb;--accink:#fff;--warn:#b45309;--warnbg:#fdf0d8;--bad:#b42318;--badbg:#fde4e1;--ok:#0f7a4d;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
 @media (prefers-color-scheme:dark){:root[data-theme="darkauto"]{--bg:#0e1620;--card:#172330;--ink:#e8eef5;--mute:#93a3b4;--line:#2a3a4a;--acc:#5aa2ff;--accink:#06101d;--warn:#f5b34a;--warnbg:#3a2a10;--bad:#ff8a7d;--badbg:#401a17;--ok:#4cd197;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#0e1620;--card:#172330;--ink:#e8eef5;--mute:#93a3b4;--line:#2a3a4a;--acc:#5aa2ff;--accink:#06101d;--warn:#f5b34a;--warnbg:#3a2a10;--bad:#ff8a7d;--badbg:#401a17;--ok:#4cd197;color-scheme:dark}
@@ -136,18 +136,18 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 3px}
 <script src="supabase-config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/barcode-detector@3.0.1/dist/iife/ponyfill.min.js"></script>
-<style id="shopify-ui">
-body{background:#f6f6f7!important}
+<style id="vyapaar-ui">
+body{background:#f5f7fa!important}
 main{max-width:900px;margin:0 auto;padding:14px 14px 96px!important}
-.row{border-radius:14px!important;box-shadow:0 1px 3px rgba(0,0,0,.06);border-color:#e3e5e7!important}
-.stat{border-radius:14px!important;box-shadow:0 1px 3px rgba(0,0,0,.06)}
-button{border-radius:10px!important}
-button.p{background:#008060!important;border-color:#008060!important;color:#fff!important}
-#tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid #e3e5e7;display:flex;gap:0;padding:8px 6px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.06)}
-#tabs button{flex:1;border:0;background:transparent;font-weight:700;color:#6d7175;padding:10px 4px;border-radius:10px}
-#tabs button.p{background:#e6f4ef!important;color:#008060!important}
-input,select,textarea{border-radius:10px!important;border-color:#c9cccf!important}
-dialog{border-radius:16px!important}
+.row{border-radius:16px!important;box-shadow:0 1px 4px rgba(25,35,55,.07);border-color:#e4e9f0!important}
+.stat{border-radius:16px!important;box-shadow:0 1px 4px rgba(25,35,55,.07);border-top:4px solid #2563eb}
+button{border-radius:12px!important}
+button.p{background:#2563eb!important;border-color:#2563eb!important;color:#fff!important}
+#tabs{position:fixed;left:0;right:0;bottom:0;z-index:50;background:#fff;border-top:1px solid #e1e6ee;display:flex;gap:0;padding:8px 6px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -2px 10px rgba(0,0,0,.06)}
+#tabs button{flex:1;border:0;background:transparent;font-weight:700;color:#6e7887;padding:10px 4px;border-radius:12px}
+#tabs button.p{background:#ebf2ff!important;color:#2563eb!important}
+input,select,textarea{border-radius:12px!important;border-color:#d2dae6!important}
+dialog{border-radius:18px!important}
 </style>
 </head>
 <body>
@@ -280,7 +280,7 @@ dialog{border-radius:16px!important}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">5.6</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">5.7</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#ff8c3c">Ansar</b></div>
 <button type="submit" style="position:absolute;opacity:0;pointer-events:none" tabindex="-1">Sign in</button></form></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
