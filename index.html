@@ -288,7 +288,7 @@ dialog{border-radius:18px!important}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">6.0</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">6.1</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#ff8c3c">Ansar</b></div>
 <button type="submit" style="position:absolute;opacity:0;pointer-events:none" tabindex="-1">Sign in</button></form></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
@@ -482,7 +482,7 @@ function showPdf(blob,filename,title,html){
   if(!$("pdfd").open)$("pdfd").showModal();
 }
 function rowsHtml(title,subtitle,rows,totalText){
-  return '<div style="background:#0e1620;color:#fff;padding:12px;border-radius:6px"><b style="font-size:17px">FALCON MOBILES</b><div style="color:#2ee06f">'+esc(title)+'</div><div style="font-size:12px;opacity:.85">'+esc(subtitle)+'</div></div>'
+  return '<div style="background:#122a54;color:#fff;padding:8px 12px;border-radius:6px 6px 0 0"><b style="font-size:16px">FALCON MOBILES</b> <span style="color:#2ee06f;font-weight:700">'+esc(title)+'</span><div style="font-size:11px;opacity:.85">'+esc(subtitle)+'</div></div><div style="height:4px;background:#16aa50;border-radius:0 0 6px 6px;margin-bottom:6px"></div>'
   +rows.map(r=>'<div style="padding:8px 2px;border-bottom:1px solid #ddd"><div style="display:flex;justify-content:space-between;gap:8px"><span><b>'+esc(r.left||"")+'</b> '+esc(r.main||"").replace(/ x (\d+)/g,' <b style="font-size:17px;color:#0a8c3c">x $1</b>').replace(/Stock (\d+)/g,'<b style="font-size:17px;color:#0a8c3c">Stock $1</b>')+'</span><span style="white-space:nowrap;font-weight:800">'+esc(r.right||"")+'</span></div>'
   +(r.sub||[]).map(x=>'<div style="font-size:12px;color:#555;margin-left:14px">'+esc(x)+'</div>').join("")+'</div>').join("")
   +'<div style="margin-top:12px;background:#ebf5ff;border:1.5px solid #1c488c;padding:10px;border-radius:6px"><b style="color:#1c488c">'+esc(totalText||"")+'</b></div>';
