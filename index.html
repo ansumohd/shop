@@ -158,6 +158,9 @@ dialog{border-radius:18px!important}
 .ctrls button{padding:4px 14px!important}
 #bl .row{min-height:110px!important;max-height:120px!important;overflow:hidden}
 #fabs{bottom:calc(76px + env(safe-area-inset-bottom,0px))!important;z-index:60!important}
+#bl .nm{font-size:16px!important}
+#bl .sub{font-size:13.5px!important;line-height:1.35!important}
+#bl .row{min-height:110px!important;max-height:none!important;overflow:visible!important}
 </style>
 </head>
 <body>
@@ -290,7 +293,7 @@ dialog{border-radius:18px!important}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">6.2</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">6.4</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#ff8c3c">Ansar</b></div>
 <button type="submit" style="position:absolute;opacity:0;pointer-events:none" tabindex="-1">Sign in</button></form></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
@@ -803,7 +806,7 @@ function renderBuys(){
   const q=$("bq").value.trim().toLowerCase(),from=periodStart($("bp").value);
   const v=buys.filter(b=>b.ts>=from&&(!q||(b.name+" "+(b.code||"")+" "+(b.imeis||[]).join(" ")+" "+(b.serials||[]).join(" ")+" "+(b.vendor||"")).toLowerCase().includes(q)));
   $("bt").textContent=v.length+" purchases · "+v.reduce((a,b)=>a+b.qty,0)+" units · Total cost "+inr(v.reduce((a,b)=>a+b.qty*b.cost,0));
-  $("bl").innerHTML=v.length?v.map(b=>{const d=new Date(b.ts);return `<div class="row"><div class="info" style="cursor:default"><div class="nm">${esc(b.name)} × ${b.qty}</div><div class="sub"><b style="color:#2ee06f">${d.toLocaleDateString("en-GB")} ${d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</b> · #${b.code||""} · ${inr(b.cost)} each · ${inr(b.qty*b.cost)}${(b.imeis||[]).length?" · IMEI "+esc(b.imeis.join(", ")):""}${(b.serials||[]).length?" · S/N "+esc(b.serials.join(", ")):""}${b.vendor?" · Vendor: "+esc(b.vendor):""}</div></div></div>`}).join(""):'<div class="empty">No purchases in this period.</div>';
+  $("bl").innerHTML=v.length?v.map(b=>{const d=new Date(b.ts);return `<div class="row"><div class="info" style="cursor:default"><div class="nm">${esc(b.name)} × ${b.qty}</div><div class="sub"><b style="color:#d72d37">${d.toLocaleDateString("en-GB")} ${d.toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"})}</b> · #${b.code||""} · ${inr(b.cost)} each · ${inr(b.qty*b.cost)}${(b.imeis||[]).length?" · IMEI "+esc(b.imeis.join(", ")):""}${(b.serials||[]).length?" · S/N "+esc(b.serials.join(", ")):""}${b.vendor?" · Vendor: "+esc(b.vendor):""}</div></div></div>`}).join(""):'<div class="empty">No purchases in this period.</div>';
 }
 $("tbb").onclick=()=>setView("b");
 $("bq").oninput=renderBuys;
