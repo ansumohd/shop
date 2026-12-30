@@ -306,7 +306,7 @@ button.p{background:#1458e6!important;border-color:#1458e6!important}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">6.5</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">6.6</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#ff8c3c">Ansar</b></div>
 <button type="submit" style="position:absolute;opacity:0;pointer-events:none" tabindex="-1">Sign in</button></form></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
@@ -1651,6 +1651,73 @@ if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWork
       }
     }).catch(function(){});
   }catch(e){}
+})();
+</script>
+
+<style id="model8">
+#modelNav{position:fixed;left:0;right:0;bottom:0;z-index:80;background:#fff;border-top:1px solid #e3eaf4;display:flex;padding:8px 4px calc(8px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(20,50,100,.08)}
+#modelNav button{flex:1;border:0;background:transparent;font-weight:700;color:#7a8798;font-size:12px;padding:8px 2px}
+#modelNav button.on{color:#1458e6}
+#modelNav .plus{flex:0 0 56px;width:56px;height:56px;border-radius:50%;background:#1458e6;color:#fff;font-size:30px;margin-top:-22px;box-shadow:0 6px 16px rgba(20,88,230,.35)}
+#modelScreen{position:fixed;inset:0;z-index:70;background:#f5f8fc;overflow:auto;padding:18px 16px 110px;display:none}
+#modelScreen.open{display:block}
+.mcard{background:#fff;border:1px solid #e4ebf5;border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:0 1px 4px rgba(20,50,100,.06)}
+.mblue{background:linear-gradient(135deg,#0a4fd6,#1e7bff);color:#fff;border-radius:22px;padding:20px;margin-bottom:14px}
+.mgrid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.mrow{display:flex;justify-content:space-between;gap:10px;padding:12px 2px;border-bottom:1px solid #edf1f7}
+.mtitle{font-size:24px;font-weight:800;color:#14233c;margin:4px 0 14px}
+.mred{color:#d72d37;font-weight:800}.mgreen{color:#0a8c3c;font-weight:800}
+#tabs{display:none!important}
+</style>
+<div id="modelScreen"></div>
+<nav id="modelNav">
+<button data-m="home" class="on">⌂<br>Home</button>
+<button data-m="products">▦<br>Products</button>
+<button data-m="add" class="plus">+</button>
+<button data-m="sales">▥<br>Sales</button>
+<button data-m="more">•••<br>More</button>
+</nav>
+<script>
+(function(){
+const scr=document.getElementById('modelScreen');
+const money=v=>{try{return inr(v)}catch(e){return 'KWD '+Number(v||0).toFixed(3)}};
+const E=t=>String(t==null?'':t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function totals(){const stockVal=items.reduce((a,i)=>a+(i.qty||0)*(i.cost||0),0);
+const saleTotal=sales.reduce((a,x)=>a+(x.price||0),0);
+const buyTotal=buys.reduce((a,x)=>a+(x.qty||0)*(x.cost||0),0);
+const low=items.filter(i=>(i.qty||0)<=2);return{stockVal,saleTotal,buyTotal,low}}
+function nav(name){document.querySelectorAll('#modelNav button').forEach(b=>b.classList.toggle('on',b.dataset.m===name))}
+function home(){const t=totals();scr.className='open';nav('home');
+scr.innerHTML='<div class="mtitle">Falcon Mobiles</div><div class="mblue"><div>Total Stock Value</div><div style="font-size:32px;font-weight:800">'+money(t.stockVal)+'</div><div>'+items.length+' products</div></div>'
++'<div class="mgrid"><div class="mcard">Total Sales<div style="font-size:20px;font-weight:800">'+money(t.saleTotal)+'</div></div>'
++'<div class="mcard">Total Purchase<div style="font-size:20px;font-weight:800">'+money(t.buyTotal)+'</div></div>'
++'<div class="mcard">Total Products<div style="font-size:24px;font-weight:800">'+items.length+'</div></div>'
++'<div class="mcard">Low Stock<div class="mred" style="font-size:24px">'+t.low.length+'</div></div></div>'
++'<div class="mcard"><b>Recent Activity</b>'+sales.slice(-3).reverse().map(x=>'<div class="mrow"><span>Sale<br>'+E(x.name)+'</span><b>'+money(x.price)+'</b></div>').join('')+'</div>'}
+function reports(){const t=totals();const profit=sales.reduce((a,x)=>a+(x.price||0)-(x.cost||0),0);scr.className='open';
+scr.innerHTML='<div class="mtitle">Reports</div><div class="mblue"><div>Sales</div><div style="font-size:32px;font-weight:800">'+money(t.saleTotal)+'</div></div>'
++'<div class="mgrid"><div class="mcard">Profit<div class="mgreen" style="font-size:20px">'+money(profit)+'</div></div>'
++'<div class="mcard">Purchase<div style="font-size:20px;font-weight:800">'+money(t.buyTotal)+'</div></div></div>'
++'<div class="mcard"><b>Stock Value</b><div class="mrow"><span>All products</span><b>'+money(t.stockVal)+'</b></div></div>'}
+function alerts(){const t=totals();scr.className='open';
+scr.innerHTML='<div class="mtitle">Stock Alerts</div><div class="mcard" style="background:#ffecec"><span class="mred">'+t.low.length+' Products</span> are running low in stock</div>'
++t.low.map(i=>'<div class="mcard"><b>'+E(i.name)+'</b><div class="mred">Stock: '+(i.qty||0)+'</div></div>').join('')}
+function more(){scr.className='open';nav('more');
+scr.innerHTML='<div class="mtitle">More</div>'
++['Reports','Stock Alerts','Purchase','Barcode Scanner','Backup & Restore','Logout'].map(x=>'<div class="mcard" data-more="'+x+'" style="cursor:pointer"><b>'+x+'</b><span style="float:right">›</span></div>').join('');
+scr.querySelectorAll('[data-more]').forEach(el=>el.onclick=()=>{const x=el.dataset.more;
+if(x==='Reports')reports();else if(x==='Stock Alerts')alerts();
+else if(x==='Purchase'){scr.className='';setView('b');nav('sales')}
+else if(x==='Barcode Scanner'){scr.className='';document.getElementById('tbf').click()}
+else if(x==='Logout'){scr.className='';const b=document.querySelector('#logout,#signout');if(b)b.click()}
+else{scr.className='';setView('s');nav('products')}})}
+document.getElementById('modelNav').onclick=e=>{const b=e.target.closest('[data-m]');if(!b)return;const m=b.dataset.m;
+if(m==='home')home();
+else if(m==='products'){scr.className='';setView('s');nav('products')}
+else if(m==='sales'){scr.className='';setView('v');nav('sales')}
+else if(m==='more')more();
+else if(m==='add'){scr.className='';setView('s');nav('products');document.getElementById('add').click()}};
+setTimeout(home,600);
 })();
 </script>
 </body>
