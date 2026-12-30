@@ -306,7 +306,7 @@ button.p{background:#1458e6!important;border-color:#1458e6!important}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">6.6</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">6.8</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#ff8c3c">Ansar</b></div>
 <button type="submit" style="position:absolute;opacity:0;pointer-events:none" tabindex="-1">Sign in</button></form></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
@@ -1671,10 +1671,10 @@ if("serviceWorker"in navigator)addEventListener("load",()=>navigator.serviceWork
 </style>
 <div id="modelScreen"></div>
 <nav id="modelNav">
-<button data-m="home" class="on">⌂<br>Home</button>
-<button data-m="products">▦<br>Products</button>
+<button data-m="home" class="on">🏠<br>Home</button>
+<button data-m="products">📦<br>Products</button>
 <button data-m="add" class="plus">+</button>
-<button data-m="sales">▥<br>Sales</button>
+<button data-m="sales">📊<br>Sales</button>
 <button data-m="more">•••<br>More</button>
 </nav>
 <script>
@@ -1688,7 +1688,7 @@ const buyTotal=buys.reduce((a,x)=>a+(x.qty||0)*(x.cost||0),0);
 const low=items.filter(i=>(i.qty||0)<=2);return{stockVal,saleTotal,buyTotal,low}}
 function nav(name){document.querySelectorAll('#modelNav button').forEach(b=>b.classList.toggle('on',b.dataset.m===name))}
 function home(){const t=totals();scr.className='open';nav('home');
-scr.innerHTML='<div class="mtitle">Falcon Mobiles</div><div class="mblue"><div>Total Stock Value</div><div style="font-size:32px;font-weight:800">'+money(t.stockVal)+'</div><div>'+items.length+' products</div></div>'
+scr.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:26px">☰</span><div class="mtitle">Falcon Mobiles</div><span style="font-size:24px">🔔</span></div><div class="mblue"><div>Total Stock Value</div><div style="font-size:32px;font-weight:800">'+money(t.stockVal)+'</div><div>'+items.length+' products</div></div>'
 +'<div class="mgrid"><div class="mcard">Total Sales<div style="font-size:20px;font-weight:800">'+money(t.saleTotal)+'</div></div>'
 +'<div class="mcard">Total Purchase<div style="font-size:20px;font-weight:800">'+money(t.buyTotal)+'</div></div>'
 +'<div class="mcard">Total Products<div style="font-size:24px;font-weight:800">'+items.length+'</div></div>'
@@ -1720,5 +1720,14 @@ else if(m==='add'){scr.className='';setView('s');nav('products');document.getEle
 setTimeout(home,600);
 })();
 </script>
+
+<style id="modelExact">
+#modelScreen{background:#f7faff}
+.mcard{border:0;background:#eef4ff}
+.mgrid .mcard:nth-child(2){background:#fff4e8}
+.mgrid .mcard:nth-child(4){background:#ffecec}
+.mblue{box-shadow:0 10px 24px rgba(10,79,214,.28)}
+#modelNav button.on{background:#eaf2ff;border-radius:14px}
+</style>
 </body>
 </html>
