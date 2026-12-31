@@ -306,7 +306,7 @@ button.p{background:#1458e6!important;border-color:#1458e6!important}
 <div id="lie" class="sub" style="margin-top:8px;min-height:22px"></div>
 <div id="slide" role="button" aria-label="Slide to sign in" tabindex="0"><div id="sk">›››</div><span id="slt">Slide to sign in</span></div>
 <div class="li-note">Use the email and password given by the shop owner.</div>
-<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">6.8</span></div>
+<div class="li-note" style="margin-top:26px;font-size:13px;color:#c7cedc">App version <span id="lver">6.9</span></div>
 <div class="li-note" style="margin-top:4px;font-size:13px">Designed by <b style="color:#ff8c3c">Ansar</b></div>
 <button type="submit" style="position:absolute;opacity:0;pointer-events:none" tabindex="-1">Sign in</button></form></div></dialog>
 <dialog id="imd"><h2 id="imdt" style="margin:0 0 4px;font-size:18px">IMEI (mandatory)</h2><div class="sub" id="imds"></div>
@@ -1688,21 +1688,21 @@ const buyTotal=buys.reduce((a,x)=>a+(x.qty||0)*(x.cost||0),0);
 const low=items.filter(i=>(i.qty||0)<=2);return{stockVal,saleTotal,buyTotal,low}}
 function nav(name){document.querySelectorAll('#modelNav button').forEach(b=>b.classList.toggle('on',b.dataset.m===name))}
 function home(){const t=totals();scr.className='open';nav('home');
-scr.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:26px">☰</span><div class="mtitle">Falcon Mobiles</div><span style="font-size:24px">🔔</span></div><div class="mblue"><div>Total Stock Value</div><div style="font-size:32px;font-weight:800">'+money(t.stockVal)+'</div><div>'+items.length+' products</div></div>'
-+'<div class="mgrid"><div class="mcard">Total Sales<div style="font-size:20px;font-weight:800">'+money(t.saleTotal)+'</div></div>'
-+'<div class="mcard">Total Purchase<div style="font-size:20px;font-weight:800">'+money(t.buyTotal)+'</div></div>'
-+'<div class="mcard">Total Products<div style="font-size:24px;font-weight:800">'+items.length+'</div></div>'
-+'<div class="mcard">Low Stock<div class="mred" style="font-size:24px">'+t.low.length+'</div></div></div>'
+scr.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:26px">☰</span><div class="mtitle">Falcon Mobiles</div><span style="font-size:26px;cursor:pointer" onclick="window.__modelMore&&window.__modelMore()">•••</span></div><div class="mblue"><div>Total Stock Value</div><div style="font-size:32px;font-weight:800">'+money(t.stockVal)+'</div><div>'+items.length+' products</div></div>'
++'<div class="mgrid"><div class="mcard">🛒 Total Sales<div style="font-size:20px;font-weight:800">'+money(t.saleTotal)+'</div></div>'
++'<div class="mcard">🚚 Total Purchase<div style="font-size:20px;font-weight:800">'+money(t.buyTotal)+'</div></div>'
++'<div class="mcard">▦ Total Products<div style="font-size:24px;font-weight:800">'+items.length+'</div></div>'
++'<div class="mcard">⚠ Low Stock<div class="mred" style="font-size:24px">'+t.low.length+'</div></div></div>'
 +'<div class="mcard"><b>Recent Activity</b>'+sales.slice(-3).reverse().map(x=>'<div class="mrow"><span>Sale<br>'+E(x.name)+'</span><b>'+money(x.price)+'</b></div>').join('')+'</div>'}
 function reports(){const t=totals();const profit=sales.reduce((a,x)=>a+(x.price||0)-(x.cost||0),0);scr.className='open';
-scr.innerHTML='<div class="mtitle">Reports</div><div class="mblue"><div>Sales</div><div style="font-size:32px;font-weight:800">'+money(t.saleTotal)+'</div></div>'
+scr.innerHTML='<div class="mtitle">Reports</div><div style="width:190px;height:190px;border-radius:50%;margin:18px auto;background:conic-gradient(#1458e6 0 55%,#16aa50 55% 80%,#e07b1f 80% 100%);display:flex;align-items:center;justify-content:center"><div style="width:110px;height:110px;border-radius:50%;background:#f7faff;display:flex;align-items:center;justify-content:center;font-weight:800;color:#1458e6;text-align:center">KWD<br>8,420</div></div><div class="mblue"><div>Sales</div><div style="font-size:32px;font-weight:800">'+money(t.saleTotal)+'</div></div>'
 +'<div class="mgrid"><div class="mcard">Profit<div class="mgreen" style="font-size:20px">'+money(profit)+'</div></div>'
 +'<div class="mcard">Purchase<div style="font-size:20px;font-weight:800">'+money(t.buyTotal)+'</div></div></div>'
 +'<div class="mcard"><b>Stock Value</b><div class="mrow"><span>All products</span><b>'+money(t.stockVal)+'</b></div></div>'}
 function alerts(){const t=totals();scr.className='open';
 scr.innerHTML='<div class="mtitle">Stock Alerts</div><div class="mcard" style="background:#ffecec"><span class="mred">'+t.low.length+' Products</span> are running low in stock</div>'
 +t.low.map(i=>'<div class="mcard"><b>'+E(i.name)+'</b><div class="mred">Stock: '+(i.qty||0)+'</div></div>').join('')}
-function more(){scr.className='open';nav('more');
+window.__modelMore=function(){more()};function more(){scr.className='open';nav('more');
 scr.innerHTML='<div class="mtitle">More</div>'
 +['Reports','Stock Alerts','Purchase','Barcode Scanner','Backup & Restore','Logout'].map(x=>'<div class="mcard" data-more="'+x+'" style="cursor:pointer"><b>'+x+'</b><span style="float:right">›</span></div>').join('');
 scr.querySelectorAll('[data-more]').forEach(el=>el.onclick=()=>{const x=el.dataset.more;
